@@ -1,0 +1,5 @@
+Title: Commercial Refrigerator
+Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CommercialRefrigerator
+License: CC-BY 4.0, see LICENSE.md / README.md for credit
+Credit: Based on "Commercial Fridge" by Sean Thomas (https://sketchfab.com/3d-models/commercial-fridge-2174e1e4f1f24f1a95aa110ee060f473), CC-BY 4.0; edited for the Khronos glTF Sample Assets.
+Full file verified: CommercialRefrigerator.data.bin = 8,029,440 bytes (matches the glTF buffer length).

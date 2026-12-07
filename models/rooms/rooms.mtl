@@ -1,0 +1,20 @@
+newmtl green_rough_planks
+Kd 1 1 1
+map_Kd green_rough_planks.jpg
+
+newmtl wood_plank_wall
+Kd 1 1 1
+map_Kd wood_plank_wall.jpg
+
+newmtl wood_floor_worn
+Kd 1 1 1
+map_Kd wood_floor_worn.jpg
+
+newmtl blue_painted_planks
+Kd 1 1 1
+map_Kd blue_painted_planks.jpg
+
+newmtl roof_planks
+Kd 1 1 1
+map_Kd roof_planks.jpg
+

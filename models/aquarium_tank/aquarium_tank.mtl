@@ -1,0 +1,16 @@
+newmtl wood
+Kd 1 1 1
+map_Kd wood_diff.jpg
+
+newmtl sand
+Kd 1 1 1
+map_Kd sand_diff.jpg
+
+newmtl back
+Kd 1 1 1
+map_Kd back_diff.jpg
+
+newmtl glass
+Kd 1 1 1
+d 0.30
+map_Kd glass_diff.jpg

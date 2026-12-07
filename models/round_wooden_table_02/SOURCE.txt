@@ -1,0 +1,5 @@
+Title: round_wooden_table_02
+Source: https://polyhaven.com/a/round_wooden_table_02
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/round_wooden_table_02/round_wooden_table_02_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

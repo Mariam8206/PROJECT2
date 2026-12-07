@@ -1,0 +1,12 @@
+newmtl wood
+Kd 1 1 1
+map_Kd ../rooms/roof_planks.jpg
+
+newmtl head
+Kd 1 1 1
+map_Kd ../aquarium_tank/sand_diff.jpg
+
+# nose and chest badge: show which way the player faces
+newmtl front
+Kd 1 1 1
+map_Kd ../rooms/blue_painted_planks.jpg

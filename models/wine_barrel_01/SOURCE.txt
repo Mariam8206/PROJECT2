@@ -1,0 +1,5 @@
+Title: wine_barrel_01
+Source: https://polyhaven.com/a/wine_barrel_01
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wine_barrel_01/wine_barrel_01_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

@@ -1,0 +1,3 @@
+Room surfaces: our own flat rectangles (floor, ceiling, long wall, short wall for each room).
+Texture coordinates are metres / 2, so every image repeats every 2 metres and is never stretched.
+Images are Poly Haven 1k diffuse maps (CC0), named after their page: https://polyhaven.com/a/<image name>

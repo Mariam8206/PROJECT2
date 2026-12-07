@@ -1,0 +1,2 @@
+Temporary player model: an original wooden mannequin made for this project (not counted as an environment model).
+Images are reused from models/rooms and models/aquarium_tank (Poly Haven, CC0); see their SOURCE.txt files.

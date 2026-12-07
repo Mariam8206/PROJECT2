@@ -1,0 +1,20 @@
+﻿Derived glass textures for The Haunted Krusty Krab.
+Both are greyscale copies of ONE channel of an image shipped with the model. No other change.
+
+1) wall_clock_glass_roughness.png
+   Derived from: wall_clock_glass_arm_1k.jpg (green = roughness channel)
+   Original model: "Wall Clock", Poly Haven - https://polyhaven.com/a/wall_clock
+   Licence: CC0 1.0 (public domain) - no attribution required.
+   Use: colour texture for the clock's glass cover (part 'wall_clock' with no colour image), opacity 0.4 from the file.
+
+2) fridge_glass_roughness.png
+   Derived from: Glass_RM.jpg (green = roughness channel)
+   Original model: "Commercial Refrigerator", Khronos glTF Sample Assets -
+     https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CommercialRefrigerator
+   which is based on "Commercial Fridge" by Sean Thomas -
+     https://sketchfab.com/3d-models/commercial-fridge-2174e1e4f1f24f1a95aa110ee060f473
+   Licence: CC BY 4.0 - https://creativecommons.org/licenses/by/4.0/
+   Changes made: extracted the green (roughness) channel into a greyscale image.
+   Required credit (video + README): "Commercial Refrigerator" (Khronos glTF Sample Assets), based on
+     "Commercial Fridge" by Sean Thomas, CC BY 4.0; glass texture adapted (channel extracted).
+   Use: colour texture for 'FridgeGlass' (opacity 0.3) and the bottle glass and foil parts of 'ChampagneBottles'.

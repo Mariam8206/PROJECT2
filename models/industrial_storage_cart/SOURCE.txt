@@ -1,0 +1,5 @@
+Title: industrial_storage_cart
+Source: https://polyhaven.com/a/industrial_storage_cart
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/industrial_storage_cart/industrial_storage_cart_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

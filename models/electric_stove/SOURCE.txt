@@ -1,0 +1,5 @@
+Title: electric_stove
+Source: https://polyhaven.com/a/electric_stove
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/electric_stove/electric_stove_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

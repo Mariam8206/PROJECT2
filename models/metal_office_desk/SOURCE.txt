@@ -1,0 +1,5 @@
+Title: metal_office_desk
+Source: https://polyhaven.com/a/metal_office_desk
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/metal_office_desk/metal_office_desk_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

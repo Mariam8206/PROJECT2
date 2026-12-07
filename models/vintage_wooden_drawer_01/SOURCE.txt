@@ -1,0 +1,5 @@
+Title: vintage_wooden_drawer_01
+Source: https://polyhaven.com/a/vintage_wooden_drawer_01
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

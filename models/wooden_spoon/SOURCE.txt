@@ -1,0 +1,5 @@
+Title: wooden_spoon
+Source: https://polyhaven.com/a/wooden_spoon
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_spoon/wooden_spoon_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

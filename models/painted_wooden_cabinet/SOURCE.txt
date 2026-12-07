@@ -1,0 +1,5 @@
+Title: painted_wooden_cabinet
+Source: https://polyhaven.com/a/painted_wooden_cabinet
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_cabinet/painted_wooden_cabinet_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

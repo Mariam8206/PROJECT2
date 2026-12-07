@@ -1,0 +1,5 @@
+Title: caged_hanging_light
+Source: https://polyhaven.com/a/caged_hanging_light
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/caged_hanging_light/caged_hanging_light_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

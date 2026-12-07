@@ -1,0 +1,5 @@
+Title: large_castle_door
+Source: https://polyhaven.com/a/large_castle_door
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/large_castle_door/large_castle_door_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

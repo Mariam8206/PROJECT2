@@ -1,0 +1,5 @@
+Title: brass_pan_01
+Source: https://polyhaven.com/a/brass_pan_01
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/brass_pan_01/brass_pan_01_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures

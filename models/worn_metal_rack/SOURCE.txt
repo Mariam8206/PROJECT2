@@ -1,0 +1,5 @@
+Title: worn_metal_rack
+Source: https://polyhaven.com/a/worn_metal_rack
+Download: https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/worn_metal_rack/worn_metal_rack_1k.gltf (+ .bin + textures/)
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license)
+Format: glTF 1k, external .bin and JPG textures
