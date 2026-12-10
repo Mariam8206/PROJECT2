@@ -18,27 +18,27 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="src\glad.c">
+    <ClCompile Include="libraries\src\glad.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="main.cpp">
+    <ClCompile Include="src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="shader.h">
+    <ClInclude Include="src\shader.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="camera.h">
+    <ClInclude Include="src\camera.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="mesh.h">
+    <ClInclude Include="src\mesh.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="model.h">
+    <ClInclude Include="src\model.h">
       <Filter>Source Files</Filter>
     </ClInclude>
-    <ClInclude Include="stb_image.h">
+    <ClInclude Include="libraries\include\stb_image.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -49,12 +49,10 @@
     <None Include="shaders\scene.vert">
       <Filter>Source Files</Filter>
     </None>
-    <None Include="lib\assimp-vc143-mt.exp" />
-    <None Include="lib\unit.exp" />
+    <None Include="libraries\lib\assimp-vc143-mt.exp" />
   </ItemGroup>
   <ItemGroup>
-    <Library Include="lib\assimp-vc143-mt.lib" />
-    <Library Include="lib\glfw3.lib" />
-    <Library Include="lib\unit.lib" />
+    <Library Include="libraries\lib\assimp-vc143-mt.lib" />
+    <Library Include="libraries\lib\glfw3.lib" />
   </ItemGroup>
 </Project>

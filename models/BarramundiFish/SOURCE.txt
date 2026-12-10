@@ -1,3 +1,0 @@
-Title: Barramundi Fish
-Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BarramundiFish
-License: CC0 1.0 (model files), see LICENSE.md

@@ -48,7 +48,7 @@ public:
     std::vector<Vertex>       vertices;
     std::vector<unsigned int> indices;
     std::vector<Texture>      textures;
-    std::string name;   // Assimp node name, e.g. "wall_clock_minute_hand" - lets later milestones find moving parts
+    std::string name;   // Assimp node name, e.g. "wall_clock_minute_hand" - lets the animations find moving parts
     glm::vec3   color;  // material diffuse colour; multiplies the diffuse map
     unsigned int VAO;
 
