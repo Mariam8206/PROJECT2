@@ -425,7 +425,7 @@ void setRoomLights(Shader& shader)
     float directional = directionalLevel, point = pointLevel, spot = spotLevel;
     if (horrorMode) {
         directional *= 0.35f;
-        point *= 0.55f + 0.2f * glm::sin(6.0f * horrorTime) * glm::sin(2.0f * horrorTime); // soft flicker
+        point *= 0.55f + 0.2f * glm::sin(6.0f * horrorTime); // pulsing flicker
         spot *= 0.7f;
     }
 
@@ -604,10 +604,8 @@ glm::mat4 partMovement(const std::string& part)
     if (part == "FridgeDoor" || part == "FridgeDoorInner")
         return rotateAround(glm::vec3(0.376f, 0.0f, 0.429f), 100.0f * open, yAxis);
 
-    if (part == "pot_enamel_01_lid") { // lifts 6 cm and shakes from side to side
-        float rattle = 0.006f * open * glm::sin(glm::radians(360.0f * 10.0f * progress));
-        return glm::translate(glm::mat4(1.0f), glm::vec3(rattle, 0.06f * open, 0.0f));
-    }
+    if (part == "pot_enamel_01_lid") // lifts 6 cm and comes back down
+        return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.06f * open, 0.0f));
     return glm::mat4(1.0f); // every other part stays still
 }
 
