@@ -20,9 +20,8 @@ Camera camera; // placed by updateCamera() every frame
 
 int currentRoom = 1; // 1 = dining room, 2 = kitchen
 
-// Player (temporary model: change the path and scale to replace it)
+// Player (temporary model: change the path to replace it)
 const char* PLAYER_MODEL = "models/player_placeholder/player.obj";
-const float PLAYER_SCALE = 1.0f;
 const float PLAYER_SPEED = 2.5f;       // metres per second
 const float TURN_SPEED = 90.0f;        // degrees per second (Lab 4 ARROW_TURN_SPEED)
 const float PLAYER_HALF_WIDTH = 0.3f;  // keeps the body out of the walls
@@ -76,11 +75,8 @@ int activeObject = NOT_INTERACTIVE;
 int stage = NO_INTERACTION;
 float stageTime = 0.0f;                // seconds since the current stage started
 
-// Entrance door: closed until the player presses a key while near it and facing it.
-// E opens and closes it (normal interaction). ENTER opens it fully and then takes the player to the kitchen.
+// Entrance door: E opens and closes it (normal interaction).
 const float DOOR_OPEN_ANGLE = 80.0f;   // degrees
-const float DOOR_HOLD_TIME = 0.3f;     // seconds the door stays fully open before the kitchen appears
-bool enteringRoom = false;             // true after ENTER, false after E
 
 // Furniture boxes on the floor (sizes measured from the models, in metres).
 // Every box stops the player from walking through that furniture (hitsFurniture).
@@ -177,22 +173,12 @@ void pressButton(int button)
 }
 
 // Buttons in screen coordinates (-1 to 1, as in Lab 3): the four camera buttons are a column
-// in the top-left corner, and ENTER is at the bottom centre.
-const int ENTER_BUTTON = 4; // after the four camera buttons of enum View
-const int BUTTON_COUNT = 5;
+// in the top-left corner.
+const int BUTTON_COUNT = 4;
 const glm::vec2 BUTTON_SIZE(0.22f, 0.095f);
-
-int findInteraction(); // written below, with the interactions
-
-// ENTER is only there when the player is near the entrance door and facing it.
-bool isButtonVisible(int button)
-{
-    return button != ENTER_BUTTON || findInteraction() == DOOR;
-}
 
 glm::vec2 buttonTopLeft(int button)
 {
-    if (button == ENTER_BUTTON) return glm::vec2(-BUTTON_SIZE.x / 2.0f, -0.82f);
     return glm::vec2(-0.98f, 0.97f - button * (BUTTON_SIZE.y + 0.018f));
 }
 
@@ -208,7 +194,6 @@ int buttonUnderMouse(GLFWwindow* window)
     float y = 1.0f - 2.0f * (float)mouseY / height;
 
     for (int i = 0; i < BUTTON_COUNT; i++) {
-        if (!isButtonVisible(i)) continue;
         glm::vec2 corner = buttonTopLeft(i);
         if (x >= corner.x && x <= corner.x + BUTTON_SIZE.x && y <= corner.y && y >= corner.y - BUTTON_SIZE.y)
             return i;
@@ -239,7 +224,7 @@ void movePlayer(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) playerYaw += TURN_SPEED * time;
     if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) viewPitch += TURN_SPEED * time;
     if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) viewPitch -= TURN_SPEED * time;
-    viewPitch = glm::clamp(viewPitch, -60.0f, 60.0f);
+    viewPitch = glm::clamp(viewPitch, -89.0f, 89.0f); // Lab 4 clampPitch
 
     glm::vec3 forward = playerForward();
     glm::vec3 right = glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f));
@@ -303,18 +288,9 @@ void startInteraction()
     stageTime = 0.0f;
 }
 
-// Enter key or ENTER button: the door interaction, but processInput() changes the room once the door is open.
-void enterThroughDoor()
-{
-    if (stage != NO_INTERACTION || findInteraction() != DOOR) return;
-    startInteraction();
-    enteringRoom = true;
-}
-
 // Also used to cancel. Parts only move while ANIMATING, so the object is back to its original state.
 void endInteraction()
 {
-    enteringRoom = false;
     activeObject = NOT_INTERACTIVE;
     stage = NO_INTERACTION;
     stageTime = 0.0f;
@@ -370,7 +346,6 @@ void enterRoom(int room)
     currentRoom = room;
     resetPlayer();
     updateCamera();
-    std::cout << "Room " << room << std::endl;
 }
 
 // 100% -> 50% -> off -> 100%
@@ -400,7 +375,6 @@ void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
     if (key == GLFW_KEY_1) enterRoom(1);
     if (key == GLFW_KEY_2) enterRoom(2);
     if (key == GLFW_KEY_E) startInteraction();
-    if (key == GLFW_KEY_ENTER) enterThroughDoor();
     if (key == GLFW_KEY_Z) directionalLevel = nextLevel(directionalLevel);
     if (key == GLFW_KEY_X) pointLevel = nextLevel(pointLevel);
     if (key == GLFW_KEY_C) spotLevel = nextLevel(spotLevel);
@@ -419,9 +393,6 @@ void processInput(GLFWwindow* window)
 
     if (stage != NO_INTERACTION) {
         updateInteraction();
-        // ENTER: once the door has been fully open (half of its animation) for DOOR_HOLD_TIME, go to the kitchen
-        bool doorFullyOpen = stage == ANIMATING && stageTime >= interactions[DOOR].duration / 2.0f + DOOR_HOLD_TIME;
-        if (enteringRoom && doorFullyOpen) enterRoom(2);
         return;
     }
     movePlayer(window);
@@ -434,8 +405,7 @@ void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
     if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
 
     int clickedButton = buttonUnderMouse(window);
-    if (clickedButton == ENTER_BUTTON) enterThroughDoor();
-    else if (clickedButton != -1) pressButton(clickedButton);
+    if (clickedButton != -1) pressButton(clickedButton);
 }
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height)
@@ -548,8 +518,6 @@ void addMissingTexture(Model& model, const std::string& partName,
 
     if (partsChanged == 0)
         std::cerr << "ERROR: no untextured part named '" << partName << "' was found\n";
-    else
-        std::cout << imageFile << " added to " << partsChanged << " part(s) named '" << partName << "'\n";
 }
 
 // Deletes the part called `partName` that has no image texture (the clock's glass cover, the fridge's window).
@@ -559,7 +527,6 @@ void removeUntexturedPart(Model& model, const std::string& partName)
     for (size_t i = 0; i < model.meshes.size(); i++) {
         if (model.meshes[i].name == partName && model.meshes[i].textures.empty()) {
             model.meshes.erase(model.meshes.begin() + i);
-            std::cout << "removed part '" << partName << "'\n";
             return;
         }
     }
@@ -625,16 +592,14 @@ glm::mat4 partMovement(const std::string& part)
     float progress = stageTime / interactions[activeObject].duration; // 0 to 1
     float open = glm::sin(glm::radians(180.0f * progress));           // 0 -> 1 -> 0: opens and closes
 
-    // entrance door: E opens and closes it; ENTER keeps it fully open after the halfway point
-    float doorOpen = open;
-    if (enteringRoom && progress > 0.5f) doorOpen = 1.0f;
-    if (part == "large_castle_door_left") return rotateAround(glm::vec3(-0.987f, 0.0f, 0.022f), -DOOR_OPEN_ANGLE * doorOpen, yAxis);
-    if (part == "large_castle_door_right") return rotateAround(glm::vec3(0.896f, 0.0f, 0.021f), DOOR_OPEN_ANGLE * doorOpen, yAxis);
+    // entrance door: both leaves open and close
+    if (part == "large_castle_door_left") return rotateAround(glm::vec3(-0.987f, 0.0f, 0.022f), -DOOR_OPEN_ANGLE * open, yAxis);
+    if (part == "large_castle_door_right") return rotateAround(glm::vec3(0.896f, 0.0f, 0.021f), DOOR_OPEN_ANGLE * open, yAxis);
 
     // clockwise, whole turns; the clock's centre is its origin
-    if (part == "wall_clock_second_hand") return rotateAround(glm::vec3(0.0f), -360.0f * 12.0f * progress, zAxis);
-    if (part == "wall_clock_minute_hand") return rotateAround(glm::vec3(0.0f), -360.0f * 6.0f * progress, zAxis);
-    if (part == "wall_clock_hours_hand") return rotateAround(glm::vec3(0.0f), -360.0f * progress, zAxis);
+    if (part == "wall_clock_second_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * 12.0f * progress), zAxis);
+    if (part == "wall_clock_minute_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * 6.0f * progress), zAxis);
+    if (part == "wall_clock_hours_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * progress), zAxis);
 
     if (part == "FridgeDoor" || part == "FridgeDoorInner")
         return rotateAround(glm::vec3(0.376f, 0.0f, 0.429f), 100.0f * open, yAxis);
@@ -708,7 +673,6 @@ GLFWwindow* createWindow()
         std::cerr << "Failed to init GLAD\n";
         return nullptr;
     }
-    std::cout << "OpenGL " << glGetString(GL_VERSION) << " | " << glGetString(GL_RENDERER) << "\n";
 
     int fbW, fbH;
     glfwGetFramebufferSize(window, &fbW, &fbH);
@@ -744,7 +708,7 @@ unsigned int createButtonRectangle()
     return buttonVAO;
 }
 
-// Draws the camera buttons and, near the entrance door, ENTER on top of everything.
+// Draws the camera buttons on top of everything.
 void drawButtons(GLFWwindow* window, Shader& shader, unsigned int rectangle, unsigned int labels[])
 {
     glDisable(GL_DEPTH_TEST);
@@ -754,7 +718,6 @@ void drawButtons(GLFWwindow* window, Shader& shader, unsigned int rectangle, uns
     glBindVertexArray(rectangle);
     int hovered = buttonUnderMouse(window);
     for (int i = 0; i < BUTTON_COUNT; i++) {
-        if (!isButtonVisible(i)) continue;
         glm::mat4 transform = glm::translate(glm::mat4(1.0f), glm::vec3(buttonTopLeft(i), 0.0f));
         transform = glm::scale(transform, glm::vec3(BUTTON_SIZE, 1.0f));
         shader.setMat4("u_Transform", transform);
@@ -780,12 +743,11 @@ int main() {
     Shader buttonShader("shaders/button.vert", "shaders/button.frag");
 
     unsigned int buttonVAO = createButtonRectangle();
-    unsigned int buttonLabels[BUTTON_COUNT] = { // same order as enum View, then ENTER
+    unsigned int buttonLabels[BUTTON_COUNT] = { // same order as enum View
         TextureFromFile("top.png", "textures/buttons"),
         TextureFromFile("front.png", "textures/buttons"),
         TextureFromFile("side.png", "textures/buttons"),
-        TextureFromFile("perspective.png", "textures/buttons"),
-        TextureFromFile("enter.png", "textures/buttons")
+        TextureFromFile("perspective.png", "textures/buttons")
     };
 
     // Dining room models
@@ -909,7 +871,7 @@ int main() {
         // first person: we are the player; during an interaction the player would block the view
         if (stage == NO_INTERACTION && (currentView != PERSPECTIVE_VIEW || !firstPerson)) {
             // The model faces -Z, which is yaw -90.
-            sceneShader.setMat4("model", place(playerPosition, -(playerYaw + 90.0f), PLAYER_SCALE));
+            sceneShader.setMat4("model", place(playerPosition, -(playerYaw + 90.0f)));
             player.Draw(sceneShader);
         }
         if (currentRoom == 1) drawRoom(diningRoom, sceneShader);
