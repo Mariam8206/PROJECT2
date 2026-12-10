@@ -4,7 +4,6 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include <fstream>
 #include <string>
 #include <vector>
 
@@ -85,30 +84,27 @@ bool enteringRoom = false;             // true after ENTER, false after E
 
 // Furniture boxes on the floor (sizes measured from the models, in metres).
 // Every box stops the player from walking through that furniture (hitsFurniture).
-// blocksView = true: the box can also block the view of an interactive object (canSee).
-// blocksView = false: low furniture, and the interactive objects themselves (an object must never block itself).
-struct Obstacle { int room; float minX, maxX, minZ, maxZ, height; bool blocksView; };
+struct Obstacle { int room; float minX, maxX, minZ, maxZ, height; };
 const Obstacle obstacles[] = {
-    { 1,  1.45f,  2.57f, -3.41f, -2.38f, 1.51f, true  }, // menu board
-    { 1,  2.63f,  3.64f, -1.86f, -0.14f, 1.09f, true  }, // cashier counter
-    { 1, -4.90f, -4.30f, -2.30f, -0.70f, 1.70f, true  }, // aquarium
-    { 1, -1.01f,  1.01f, -3.98f, -3.69f, 2.97f, false }, // entrance door
-    { 1, -2.60f, -1.80f, -1.60f, -0.80f, 0.75f, false }, // table, back left
-    { 1, -2.60f, -1.80f,  1.40f,  2.20f, 0.75f, false }, // table, front left
-    { 1,  2.00f,  2.80f,  1.40f,  2.20f, 0.75f, false }, // table, front right
-    { 1, -3.15f, -2.75f, -1.40f, -0.99f, 0.48f, false }, // small barrel, back left
-    { 1, -3.15f, -2.75f,  1.60f,  2.01f, 0.48f, false }, // small barrel, front left
-    { 1,  2.95f,  3.35f,  1.60f,  2.01f, 0.48f, false }, // small barrel, front right
-    { 1, -1.66f, -1.24f, -1.42f, -0.98f, 0.44f, false }, // stool, back left
-    { 1, -1.66f, -1.24f,  1.58f,  2.02f, 0.44f, false }, // stool, front left
-    { 1,  1.44f,  1.86f,  1.58f,  2.02f, 0.44f, false }, // stool, front right
-    { 1,  3.33f,  4.87f, -3.87f, -3.11f, 0.87f, false }, // two storage barrels behind the cashier
-    { 2, -3.48f, -2.87f, -0.80f,  0.40f, 1.18f, true  }, // cabinet
-    { 2,  2.85f,  3.45f, -0.66f,  0.26f, 1.90f, true  }, // shelf
-    { 2,  2.35f,  3.45f,  0.60f,  2.20f, 1.38f, true  }, // cart
-    { 2, -1.00f,  1.00f, -2.47f, -1.52f, 0.79f, false }, // prep counter
-    { 2, -3.45f, -2.80f, -1.45f, -0.95f, 0.86f, false }, // stove (the pot sits on it)
-    { 2,  2.52f,  3.46f, -1.86f, -1.01f, 2.18f, false }  // fridge
+    { 1,  1.45f,  2.57f, -3.41f, -2.38f, 1.51f }, // menu board
+    { 1,  2.63f,  3.64f, -1.86f, -0.14f, 1.09f }, // cashier counter
+    { 1, -1.01f,  1.01f, -3.98f, -3.69f, 2.97f }, // entrance door
+    { 1, -2.60f, -1.80f, -1.60f, -0.80f, 0.75f }, // table, back left
+    { 1, -2.60f, -1.80f,  1.40f,  2.20f, 0.75f }, // table, front left
+    { 1,  2.00f,  2.80f,  1.40f,  2.20f, 0.75f }, // table, front right
+    { 1, -3.15f, -2.75f, -1.40f, -0.99f, 0.48f }, // small barrel, back left
+    { 1, -3.15f, -2.75f,  1.60f,  2.01f, 0.48f }, // small barrel, front left
+    { 1,  2.95f,  3.35f,  1.60f,  2.01f, 0.48f }, // small barrel, front right
+    { 1, -1.66f, -1.24f, -1.42f, -0.98f, 0.44f }, // stool, back left
+    { 1, -1.66f, -1.24f,  1.58f,  2.02f, 0.44f }, // stool, front left
+    { 1,  1.44f,  1.86f,  1.58f,  2.02f, 0.44f }, // stool, front right
+    { 1,  3.33f,  4.87f, -3.87f, -3.11f, 0.87f }, // two storage barrels behind the cashier
+    { 2, -3.48f, -2.87f, -0.80f,  0.40f, 1.18f }, // cabinet
+    { 2,  2.85f,  3.45f, -0.66f,  0.26f, 1.90f }, // shelf
+    { 2,  2.35f,  3.45f,  0.60f,  2.20f, 1.38f }, // cart
+    { 2, -1.00f,  1.00f, -2.47f, -1.52f, 0.79f }, // prep counter
+    { 2, -3.45f, -2.80f, -1.45f, -0.95f, 0.86f }, // stove (the pot sits on it)
+    { 2,  2.52f,  3.46f, -1.86f, -1.01f, 2.18f }  // fridge
 };
 
 //time calculation
@@ -269,20 +265,7 @@ void movePlayer(GLFWwindow* window)
     playerPosition.z = glm::clamp(playerPosition.z, -limit.y, limit.y);
 }
 
-// Walks along the line from the player's eyes to a point and checks whether it goes through furniture.
-bool canSee(glm::vec3 point)
-{
-    glm::vec3 eyes = playerPosition + glm::vec3(0.0f, EYE_HEIGHT, 0.0f);
-    for (int i = 1; i < 50; i++) {
-        glm::vec3 p = glm::mix(eyes, point, i / 50.0f);
-        for (const Obstacle& o : obstacles)
-            if (o.room == currentRoom && o.blocksView && p.x > o.minX && p.x < o.maxX && p.z > o.minZ && p.z < o.maxZ && p.y < o.height)
-                return false;
-    }
-    return true;
-}
-
-// Finds the nearest interactive object that is close enough, in front of the player and visible.
+// Finds the nearest interactive object that is close enough and in front of the player.
 int findInteraction()
 {
     int nearest = NOT_INTERACTIVE;
@@ -299,7 +282,6 @@ int findInteraction()
         float cosAngle = glm::dot(playerForward(), toObject / distance);
         if (cosAngle < glm::cos(glm::radians(interactions[i].maxAngle))) continue;
 
-        if (!canSee(interactions[i].position)) continue;
         if (nearest == NOT_INTERACTIVE || distance < nearestDistance) {
             nearest = i;
             nearestDistance = distance;
@@ -462,26 +444,6 @@ void framebufferSizeCallback(GLFWwindow* window, int width, int height)
     glViewport(0, 0, width, height);
 }
 
-// Test hook: saves the current framebuffer as a 24-bit BMP (used by `--shot <file>` to verify rendering).
-bool saveScreenshotBMP(const std::string& path, int w, int h)
-{
-    int rowSize = (w * 3 + 3) & ~3; // BMP rows are padded to 4 bytes
-    std::vector<unsigned char> pixels(rowSize * h);
-    glPixelStorei(GL_PACK_ALIGNMENT, 4);
-    glReadPixels(0, 0, w, h, GL_BGR, GL_UNSIGNED_BYTE, pixels.data()); // bottom-up, like BMP
-    std::ofstream f(path, std::ios::binary);
-    if (!f) return false;
-    unsigned int fileSize = 54 + (unsigned int)pixels.size();
-    unsigned char header[54] = { 'B','M' };
-    auto put32 = [&](int off, unsigned int v) { for (int i = 0; i < 4; i++) header[off + i] = (v >> (8 * i)) & 0xFF; };
-    put32(2, fileSize); put32(10, 54); put32(14, 40); put32(18, w); put32(22, h);
-    header[26] = 1; header[28] = 24;
-    put32(34, (unsigned int)pixels.size());
-    f.write((char*)header, 54);
-    f.write((char*)pixels.data(), pixels.size());
-    return true;
-}
-
 // Lights of the dining room and kitchen (Lab 5 6_multiple_lights uniforms).
 // Every field of every light is set: an unset point light has constant = 0, which divides by zero in the attenuation.
 // Every colour is multiplied by its light's level, so level 0 switches that light off completely.
@@ -559,10 +521,10 @@ void setRoomLights(Shader& shader)
     shader.setVec3("spotLight.specular", spotColor * 0.4f);
 }
 
-// Gives an image texture to the parts called `partName` that have none (glass, bottles, foil).
+// Gives an image texture to the parts called `partName` that have none (the champagne bottles).
 // Parts that already have a colour image, such as the bottle labels, are left alone.
 void addMissingTexture(Model& model, const std::string& partName,
-                       const std::string& folder, const std::string& imageFile, float opacity)
+                       const std::string& folder, const std::string& imageFile)
 {
     Texture texture;
     texture.id = TextureFromFile(imageFile.c_str(), folder); // 0 if the image can't be read
@@ -581,7 +543,6 @@ void addMissingTexture(Model& model, const std::string& partName,
 
         if (mesh.name == partName && !hasImage) {
             mesh.textures.push_back(texture);
-            mesh.color.a = opacity; // 1 = solid, 0 = invisible
             partsChanged++;
         }
     }
@@ -590,6 +551,20 @@ void addMissingTexture(Model& model, const std::string& partName,
         std::cerr << "ERROR: no untextured part named '" << partName << "' was found\n";
     else
         std::cout << imageFile << " added to " << partsChanged << " part(s) named '" << partName << "'\n";
+}
+
+// Deletes the part called `partName` that has no image texture (the clock's glass cover, the fridge's window).
+// Glass would need blending to be see-through, so these parts are simply not drawn.
+void removeUntexturedPart(Model& model, const std::string& partName)
+{
+    for (size_t i = 0; i < model.meshes.size(); i++) {
+        if (model.meshes[i].name == partName && model.meshes[i].textures.empty()) {
+            model.meshes.erase(model.meshes.begin() + i);
+            std::cout << "removed part '" << partName << "'\n";
+            return;
+        }
+    }
+    std::cerr << "ERROR: no untextured part named '" << partName << "' was found\n";
 }
 
 // Which part of the room an object belongs to (see isHidden)
@@ -605,8 +580,6 @@ struct SceneObject {
     int side = FURNITURE;
     int interactive = NOT_INTERACTIVE;
     int horrorMove = NO_MOVE;
-    float halfWidth = 0.0f; // only for ON_BACK_WALL: how far it reaches left and right,
-    float bottom = 0.0f;    // and the height of its lowest point
 };
 
 // Builds a model matrix: scale first, then rotate (degrees around X and Y), then move.
@@ -631,16 +604,9 @@ bool isHidden(const SceneObject& object)
     if (object.side == LEFT_WALL) return camera.Position.x < -room.x;
     if (object.side == RIGHT_WALL) return camera.Position.x > room.x;
 
-    // Door, clock, pans and spoons: skipped only if the camera is behind their wall
-    // and they are between the camera and the player.
-    if (object.side == ON_BACK_WALL && camera.Position.z < -room.y) {
-        // the point where the line from the player's head to the camera goes through the wall
-        glm::vec3 head = playerPosition + glm::vec3(0.0f, PLAYER_HEIGHT, 0.0f);
-        float t = (-room.y - head.z) / (camera.Position.z - head.z);
-        glm::vec3 crossing = head + t * (camera.Position - head);
-        float gap = glm::abs(object.transform[3].x - crossing.x); // column 3 = position
-        return gap < object.halfWidth + PLAYER_HALF_WIDTH && object.bottom < crossing.y;
-    }
+    // Door, clock, pans and spoons hang on the back wall, so they are skipped with it:
+    // otherwise they would float in the air, seen from behind.
+    if (object.side == ON_BACK_WALL) return camera.Position.z < -room.y;
     return false;
 }
 
@@ -671,7 +637,7 @@ glm::mat4 partMovement(const std::string& part)
     if (part == "wall_clock_minute_hand") return rotateAround(glm::vec3(0.0f), -360.0f * 6.0f * progress, zAxis);
     if (part == "wall_clock_hours_hand") return rotateAround(glm::vec3(0.0f), -360.0f * progress, zAxis);
 
-    if (part == "FridgeDoor" || part == "FridgeDoorInner" || part == "FridgeGlass")
+    if (part == "FridgeDoor" || part == "FridgeDoorInner")
         return rotateAround(glm::vec3(0.376f, 0.0f, 0.429f), 100.0f * open, yAxis);
 
     if (part == "pot_enamel_01_lid") { // lifts 6 cm and shakes from side to side
@@ -681,16 +647,10 @@ glm::mat4 partMovement(const std::string& part)
     return glm::mat4(1.0f); // every other part stays still
 }
 
-// Same as Model::Draw (solid parts first, then glass), but each part gets its own movement.
+// Same as Model::Draw, but each part gets its own movement.
 void drawMovingObject(SceneObject& object, Shader& shader)
 {
     for (Mesh& mesh : object.model->meshes) {
-        if (mesh.IsTransparent()) continue;
-        shader.setMat4("model", object.transform * partMovement(mesh.name));
-        mesh.Draw(shader);
-    }
-    for (Mesh& mesh : object.model->meshes) {
-        if (!mesh.IsTransparent()) continue;
         shader.setMat4("model", object.transform * partMovement(mesh.name));
         mesh.Draw(shader);
     }
@@ -758,8 +718,6 @@ GLFWwindow* createWindow()
     glfwGetFramebufferSize(window, &fbW, &fbH);
     glViewport(0, 0, fbW, fbH);
     glEnable(GL_DEPTH_TEST);
-    glEnable(GL_BLEND);                                // for see-through parts (clock glass)
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glfwSwapInterval(1);
     return window;
 }
@@ -815,25 +773,8 @@ void drawButtons(GLFWwindow* window, Shader& shader, unsigned int rectangle, uns
     glEnable(GL_DEPTH_TEST);
 }
 
-int main(int argc, char** argv) {
-    // --room <1|2>: room to start in (default 1)
-    // --shot <file.bmp>: render ~2 s, save a screenshot, exit (automated rendering check)
-    // --test-missing: also try loading a model that does not exist (error-path check)
-    std::string shotPath;
-    bool testMissing = false;
-    int startRoom = 1;
-    for (int i = 1; i < argc; i++) {
-        std::string a = argv[i];
-        if (a == "--shot" && i + 1 < argc) shotPath = argv[++i];
-        else if (a == "--test-missing") testMissing = true;
-        else if (a == "--room" && i + 1 < argc) {
-            std::string room = argv[++i];
-            if (room == "1") startRoom = 1;
-            else if (room == "2") startRoom = 2;
-            else std::cerr << "ERROR: --room must be 1 or 2; starting in room 1\n";
-        }
-    }
-    enterRoom(startRoom);
+int main() {
+    enterRoom(1);
 
     GLFWwindow* window = createWindow();
     if (!window) return -1;
@@ -851,11 +792,6 @@ int main(int argc, char** argv) {
         TextureFromFile("enter.png", "textures/buttons")
     };
 
-    if (testMissing) {
-        Model missing("models/does_not_exist/nothing.obj");
-        std::cout << "missing model loaded=" << missing.loaded << " meshes=" << missing.meshes.size() << "\n";
-    }
-
     // Dining room models
     Model diningFloor("models/rooms/dining_floor.obj");
     Model diningCeiling("models/rooms/dining_ceiling.obj");
@@ -869,10 +805,8 @@ int main(int argc, char** argv) {
     Model menuBoard("models/standing_chalkboard_01/standing_chalkboard_01_1k.gltf");
     Model lamp("models/caged_hanging_light/caged_hanging_light_1k.gltf");
     Model stool("models/wooden_stool_01/wooden_stool_01_1k.gltf");
-    Model fish("models/BarramundiFish/BarramundiFish.gltf");
-    Model aquarium("models/aquarium_tank/aquarium_tank.obj");
     Model clock("models/wall_clock/wall_clock_1k.gltf");
-    addMissingTexture(clock, "wall_clock", "models/wall_clock", "wall_clock_glass_roughness.png", 0.4f);
+    removeUntexturedPart(clock, "wall_clock"); // glass cover
 
     // Kitchen models
     Model kitchenFloor("models/rooms/kitchen_floor.obj");
@@ -889,15 +823,13 @@ int main(int argc, char** argv) {
     Model shelf("models/worn_metal_rack/worn_metal_rack_1k.gltf");
     Model cart("models/industrial_storage_cart/industrial_storage_cart_1k.gltf");
     Model fridge("models/CommercialRefrigerator/CommercialRefrigerator.gltf");
-    addMissingTexture(fridge, "FridgeGlass", "models/CommercialRefrigerator", "fridge_glass_roughness.png", 0.3f);
-    addMissingTexture(fridge, "ChampagneBottles", "models/CommercialRefrigerator", "fridge_glass_roughness.png", 1.0f);
+    removeUntexturedPart(fridge, "FridgeGlass"); // door window
+    addMissingTexture(fridge, "ChampagneBottles", "models/CommercialRefrigerator", "fridge_glass_roughness.png");
 
     Model player(PLAYER_MODEL);
 
     // Room layouts: 1 unit = 1 metre, floor at y = 0, forward is -Z, room centred on the origin.
-    // { model, place(position, rotation around Y, scale, rotation around X), room side, interaction, horror movement, half width, bottom }
-    // Drawing order matters: glass only shows what was drawn before it, so the models
-    // with glass come last, and the clock comes before the aquarium it can be seen through.
+    // { model, place(position, rotation around Y, scale, rotation around X), room side, interaction, horror movement }
     std::vector<SceneObject> diningRoom = { // 10 x 8 m, 3.2 m high
         { &diningFloor,     place(glm::vec3( 0.0f, 0.0f,  0.0f)) },
         { &diningCeiling,   place(glm::vec3( 0.0f, 3.2f,  0.0f)), CEILING },
@@ -906,7 +838,7 @@ int main(int argc, char** argv) {
         { &diningWallShort, place(glm::vec3(-5.0f, 0.0f,  0.0f), 90.0f), LEFT_WALL },
         { &diningWallShort, place(glm::vec3( 5.0f, 0.0f,  0.0f), -90.0f), RIGHT_WALL },
 
-        { &entranceDoor,    place(glm::vec3(0.044f, 0.03f, -3.9f)), ON_BACK_WALL, DOOR, NO_MOVE, 1.0f, 0.0f },
+        { &entranceDoor,    place(glm::vec3(0.044f, 0.03f, -3.9f)), ON_BACK_WALL, DOOR, NO_MOVE },
         { &cashierCounter,  place(glm::vec3(3.2f, 0.0f, -1.0f), -90.0f) },
         { &cashRegister,    place(glm::vec3(3.0f, 1.088f, -0.925f), 90.0f) }, // on the counter
         { &menuBoard,       place(glm::vec3(2.0f, 0.0f, -2.9f), -20.0f) },
@@ -926,12 +858,8 @@ int main(int argc, char** argv) {
         { &wineBarrel,      place(glm::vec3(3.7f, 0.0f, -3.5f)) },
         { &lamp,            place(glm::vec3(-2.2f, 3.19f, 0.3f), 90.0f), FURNITURE, NOT_INTERACTIVE, SWINGING_LAMP }, // just below the ceiling
         { &lamp,            place(glm::vec3( 2.4f, 3.19f, 0.3f), 90.0f), FURNITURE, NOT_INTERACTIVE, SWINGING_LAMP },
-        { &fish,            place(glm::vec3(-4.6f,  1.1f,  -1.9f), 0.0f, 0.5f) },
-        { &fish,            place(glm::vec3(-4.65f, 1.35f, -1.2f), 180.0f, 0.45f) },
-        { &fish,            place(glm::vec3(-4.5f,  0.95f, -1.2f), 0.0f, 0.4f) },
 
-        { &clock,           place(glm::vec3(-2.0f, 2.2f, -3.99f), 0.0f, 2.0f), ON_BACK_WALL, CLOCK, NO_MOVE, 0.32f, 1.88f },
-        { &aquarium,        place(glm::vec3(-4.6f, 0.0f, -1.5f), 90.0f) }
+        { &clock,           place(glm::vec3(-2.0f, 2.2f, -3.99f), 0.0f, 2.0f), ON_BACK_WALL, CLOCK, NO_MOVE }
     };
     std::vector<SceneObject> kitchen = { // 7 x 5 m, 3.2 m high
         { &kitchenFloor,     place(glm::vec3( 0.0f, 0.0f,  0.0f)) },
@@ -945,11 +873,11 @@ int main(int argc, char** argv) {
         { &jug,              place(glm::vec3(0.45f, 0.788f, -2.15f)), FURNITURE, NOT_INTERACTIVE, FLOATING }, // on the counter
         { &jug,              place(glm::vec3(0.7f,  0.788f, -2.1f)), FURNITURE, NOT_INTERACTIVE, FLOATING },
         // pans and spoons hang on the back wall: 90 degrees around X turns their handles up
-        { &pan,              place(glm::vec3(-0.7f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN, 0.1f, 1.55f },
-        { &pan,              place(glm::vec3(-0.35f, 1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN, 0.1f, 1.55f },
-        { &spoon,            place(glm::vec3( 0.0f,  1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON, 0.05f, 1.72f },
-        { &spoon,            place(glm::vec3( 0.25f, 1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON, 0.05f, 1.72f },
-        { &pan,              place(glm::vec3( 0.6f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN, 0.1f, 1.55f },
+        { &pan,              place(glm::vec3(-0.7f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
+        { &pan,              place(glm::vec3(-0.35f, 1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
+        { &spoon,            place(glm::vec3( 0.0f,  1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON },
+        { &spoon,            place(glm::vec3( 0.25f, 1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON },
+        { &pan,              place(glm::vec3( 0.6f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
 
         { &stove,            place(glm::vec3(-3.15f,  0.0f,   -1.2f), 90.0f) },
         { &pot,              place(glm::vec3(-3.004f, 0.859f, -1.075f), 90.0f), FURNITURE, POT }, // on the front-left burner
@@ -960,7 +888,6 @@ int main(int argc, char** argv) {
         { &fridge,           place(glm::vec3(3.0f, 0.0f, -1.4f), -90.0f), FURNITURE, FRIDGE }
     };
 
-    float startTime = (float)glfwGetTime();
     while (!glfwWindowShouldClose(window)) {
         float currentFrame = (float)glfwGetTime();
         deltaTime = currentFrame - lastFrame;
@@ -985,7 +912,6 @@ int main(int argc, char** argv) {
 
         // first person: we are the player; during an interaction the player would block the view
         if (stage == NO_INTERACTION && (currentView != PERSPECTIVE_VIEW || !firstPerson)) {
-            // The player is drawn before the room, so it can be seen through the glass models.
             // The model faces -Z, which is yaw -90.
             sceneShader.setMat4("model", place(playerPosition, -(playerYaw + 90.0f), PLAYER_SCALE));
             player.Draw(sceneShader);
@@ -995,12 +921,6 @@ int main(int argc, char** argv) {
 
         if (stage == NO_INTERACTION) { // buttons, on top of everything
             drawButtons(window, buttonShader, buttonVAO, buttonLabels);
-        }
-
-        if (!shotPath.empty() && currentFrame - startTime > 2.0f) {
-            bool ok = saveScreenshotBMP(shotPath, fbW, fbH);
-            std::cout << (ok ? "screenshot saved: " : "screenshot FAILED: ") << shotPath << "\n";
-            glfwSetWindowShouldClose(window, true);
         }
 
         glfwSwapBuffers(window);

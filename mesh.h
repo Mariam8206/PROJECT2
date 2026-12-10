@@ -49,18 +49,16 @@ public:
     std::vector<unsigned int> indices;
     std::vector<Texture>      textures;
     std::string name;   // Assimp node name, e.g. "wall_clock_minute_hand" - lets later milestones find moving parts
-    glm::vec4   color;  // material diffuse colour + opacity; multiplies the diffuse map
+    glm::vec3   color;  // material diffuse colour; multiplies the diffuse map
     unsigned int VAO;
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, std::vector<Texture> textures,
-         std::string name = "", glm::vec4 color = glm::vec4(1.0f))
+         std::string name = "", glm::vec3 color = glm::vec3(1.0f))
         : vertices(std::move(vertices)), indices(std::move(indices)), textures(std::move(textures)),
           name(std::move(name)), color(color)
     {
         setupMesh();
     }
-
-    bool IsTransparent() const { return color.a < 0.999f; }
 
     // Binds this mesh's textures to texture units, then draws it.
     // Shader uniforms are named "material.texture_diffuse1", "material.texture_specular1", ...
@@ -88,7 +86,7 @@ public:
         }
         if (diffuseNr == 1) bindFallback(shader, "material.texture_diffuse1", SolidTexture(255), unit++);
         if (specularNr == 1) bindFallback(shader, "material.texture_specular1", SolidTexture(50), unit++);
-        shader.setVec4("material.color", color);
+        shader.setVec3("material.color", color);
         glActiveTexture(GL_TEXTURE0); // reset to a sane default for whatever draws next
 
         glBindVertexArray(VAO);

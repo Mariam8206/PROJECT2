@@ -32,18 +32,16 @@ public:
     std::vector<Texture> textures_loaded; // cache: don't load the same file twice
     std::vector<Mesh>    meshes;
     std::string directory;
-    bool loaded = false; // false if Assimp could not read the file; Draw() then draws nothing
 
     Model(const std::string& path)
     {
         loadModel(path);
     }
 
-    // Opaque meshes first, then see-through ones (e.g. clock glass) so they blend over what is behind them.
     void Draw(Shader& shader)
     {
-        for (auto& m : meshes) if (!m.IsTransparent()) m.Draw(shader);
-        for (auto& m : meshes) if (m.IsTransparent()) m.Draw(shader);
+        for (unsigned int i = 0; i < meshes.size(); i++)
+            meshes[i].Draw(shader);
     }
 
 private:
@@ -65,16 +63,7 @@ private:
         directory = path.substr(0, path.find_last_of("/\\")); // accept both / and Windows \ separators
 
         processNode(scene->mRootNode, scene, aiMatrix4x4());
-        loaded = true;
 
-        // Load report: lets us vet every downloaded asset (parts, textures) before placing it.
-        std::cout << "MODEL " << path << ": " << meshes.size() << " meshes, " << textures_loaded.size() << " textures\n";
-        for (size_t i = 0; i < meshes.size() && i < 12; i++)
-            std::cout << "  mesh '" << meshes[i].name << "' verts=" << meshes[i].vertices.size()
-                      << " textures=" << meshes[i].textures.size() << " alpha=" << meshes[i].color.a << "\n";
-        if (meshes.size() > 12) std::cout << "  ... " << meshes.size() - 12 << " more meshes\n";
-        for (auto& t : textures_loaded)
-            std::cout << "  " << t.type << " " << t.path << (t.id ? "" : "  (FAILED)") << "\n";
     }
 
     // Assimp stores geometry in a tree of nodes. Each node has a transform
@@ -137,7 +126,7 @@ private:
                 indices.push_back(face.mIndices[j]);
         }
 
-        glm::vec4 color(1.0f);
+        glm::vec3 color(1.0f);
         if (mesh->mMaterialIndex < scene->mNumMaterials)
         {
             aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
@@ -146,15 +135,12 @@ private:
             auto specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
             textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
 
-            // Diffuse colour tints the map; untextured parts (e.g. glTF glass) get their colour from here.
+            // Diffuse colour tints the map; untextured parts (e.g. the champagne bottles) get their colour from here.
             aiColor4D diffuse;
             if (material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse) == AI_SUCCESS)
-                color = glm::vec4(diffuse.r, diffuse.g, diffuse.b, 1.0f);
+                color = glm::vec3(diffuse.r, diffuse.g, diffuse.b);
             if (!diffuseMaps.empty())
-                color = glm::vec4(1.0f); // shortcut: OBJ files often set Kd to grey alongside a map; trust the map
-            float opacity = 1.0f;
-            if (material->Get(AI_MATKEY_OPACITY, opacity) == AI_SUCCESS)
-                color.a = opacity;
+                color = glm::vec3(1.0f); // shortcut: OBJ files often set Kd to grey alongside a map; trust the map
         }
 
         return Mesh(vertices, indices, textures, nodeName, color);
