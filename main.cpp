@@ -1,5 +1,5 @@
 // The Haunted Krusty Krab - DMET502 Project 2
-// Room 1: dining room. Room 2: kitchen. Room 0: model-loading test scene (only with --room 0).
+// Room 1: dining room. Room 2: kitchen.
 // Base: model-loading template main.cpp (window, callbacks, camera) + Lab 5 6_multiple_lights light uniforms.
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
@@ -17,11 +17,9 @@
 
 const int SCR_WIDTH = 1280, SCR_HEIGHT = 720;
 
-Camera camera(glm::vec3(0.0f, 0.6f, 6.0f));
-bool isMousePressed = false;
+Camera camera; // placed by updateCamera() every frame
 
-int currentRoom = 1; // 0 = test scene, 1 = dining room, 2 = kitchen
-bool freeCamera = false; // true: template flying camera (room 0 or --cam); false: camera follows the player
+int currentRoom = 1; // 1 = dining room, 2 = kitchen
 
 // Player (temporary model: change the path and scale to replace it)
 const char* PLAYER_MODEL = "models/player_placeholder/player.obj";
@@ -79,29 +77,42 @@ int activeObject = NOT_INTERACTIVE;
 int stage = NO_INTERACTION;
 float stageTime = 0.0f;                // seconds since the current stage started
 
-// Entrance door: it opens a little when the player is near. E shows it opening fully (interaction),
-// ENTER does the same but then takes the player to the kitchen.
-const float DOOR_AJAR_ANGLE = 30.0f;   // degrees
-const float DOOR_OPEN_ANGLE = 80.0f;
+// Entrance door: closed until the player presses a key while near it and facing it.
+// E opens and closes it (normal interaction). ENTER opens it fully and then takes the player to the kitchen.
+const float DOOR_OPEN_ANGLE = 80.0f;   // degrees
 const float DOOR_HOLD_TIME = 0.3f;     // seconds the door stays fully open before the kitchen appears
-float doorAjar = 0.0f;                 // 0 = closed, 1 = DOOR_AJAR_ANGLE
 bool enteringRoom = false;             // true after ENTER, false after E
 
-// Furniture that can block the view of an interactive object (measured sizes, in metres).
-// The interactive objects are not in this list, so an object never blocks itself.
-struct Obstacle { int room; float minX, maxX, minZ, maxZ, height; };
+// Furniture boxes on the floor (sizes measured from the models, in metres).
+// Every box stops the player from walking through that furniture (hitsFurniture).
+// blocksView = true: the box can also block the view of an interactive object (canSee).
+// blocksView = false: low furniture, and the interactive objects themselves (an object must never block itself).
+struct Obstacle { int room; float minX, maxX, minZ, maxZ, height; bool blocksView; };
 const Obstacle obstacles[] = {
-    { 1,  1.45f,  2.57f, -3.41f, -2.38f, 1.51f }, // menu board
-    { 1,  2.63f,  3.64f, -1.86f, -0.14f, 1.09f }, // cashier counter
-    { 1, -4.90f, -4.30f, -2.30f, -0.70f, 1.70f }, // aquarium
-    { 2, -3.48f, -2.87f, -0.80f,  0.40f, 1.18f }, // cabinet
-    { 2,  2.85f,  3.45f, -0.66f,  0.26f, 1.90f }, // shelf
-    { 2,  2.35f,  3.45f,  0.60f,  2.20f, 1.38f }  // cart
+    { 1,  1.45f,  2.57f, -3.41f, -2.38f, 1.51f, true  }, // menu board
+    { 1,  2.63f,  3.64f, -1.86f, -0.14f, 1.09f, true  }, // cashier counter
+    { 1, -4.90f, -4.30f, -2.30f, -0.70f, 1.70f, true  }, // aquarium
+    { 1, -1.01f,  1.01f, -3.98f, -3.69f, 2.97f, false }, // entrance door
+    { 1, -2.60f, -1.80f, -1.60f, -0.80f, 0.75f, false }, // table, back left
+    { 1, -2.60f, -1.80f,  1.40f,  2.20f, 0.75f, false }, // table, front left
+    { 1,  2.00f,  2.80f,  1.40f,  2.20f, 0.75f, false }, // table, front right
+    { 1, -3.15f, -2.75f, -1.40f, -0.99f, 0.48f, false }, // small barrel, back left
+    { 1, -3.15f, -2.75f,  1.60f,  2.01f, 0.48f, false }, // small barrel, front left
+    { 1,  2.95f,  3.35f,  1.60f,  2.01f, 0.48f, false }, // small barrel, front right
+    { 1, -1.66f, -1.24f, -1.42f, -0.98f, 0.44f, false }, // stool, back left
+    { 1, -1.66f, -1.24f,  1.58f,  2.02f, 0.44f, false }, // stool, front left
+    { 1,  1.44f,  1.86f,  1.58f,  2.02f, 0.44f, false }, // stool, front right
+    { 1,  3.33f,  4.87f, -3.87f, -3.11f, 0.87f, false }, // two storage barrels behind the cashier
+    { 2, -3.48f, -2.87f, -0.80f,  0.40f, 1.18f, true  }, // cabinet
+    { 2,  2.85f,  3.45f, -0.66f,  0.26f, 1.90f, true  }, // shelf
+    { 2,  2.35f,  3.45f,  0.60f,  2.20f, 1.38f, true  }, // cart
+    { 2, -1.00f,  1.00f, -2.47f, -1.52f, 0.79f, false }, // prep counter
+    { 2, -3.45f, -2.80f, -1.45f, -0.95f, 0.86f, false }, // stove (the pot sits on it)
+    { 2,  2.52f,  3.46f, -1.86f, -1.01f, 2.18f, false }  // fridge
 };
 
 //time calculation
 float deltaTime = 0.0f, lastFrame = 0.0f;
-float lastX = SCR_WIDTH / 2.0f, lastY = SCR_HEIGHT / 2.0f;
 
 // Distance from the middle of the current room to its walls (x = side walls, y = back and front walls)
 glm::vec2 roomHalfSize()
@@ -151,7 +162,7 @@ void updateCamera()
 // Top, front and side use an orthographic projection (Lab 4) that fits the whole room plus a 25% margin.
 glm::mat4 getProjection(float aspect)
 {
-    if (freeCamera || currentView == PERSPECTIVE_VIEW || stage != NO_INTERACTION)
+    if (currentView == PERSPECTIVE_VIEW || stage != NO_INTERACTION)
         return glm::perspective(glm::radians(camera.Zoom), aspect, 0.1f, 100.0f);
 
     glm::vec2 room = roomHalfSize();
@@ -209,6 +220,20 @@ int buttonUnderMouse(GLFWwindow* window)
     return -1;
 }
 
+// True if the player, standing at `position`, would overlap a piece of furniture in the current room.
+// The player is a square PLAYER_HALF_WIDTH from the centre to each side, so we compare its edges
+// with the box's edges, the same way buttonUnderMouse() compares the mouse with a button (Lab 3).
+bool hitsFurniture(glm::vec3 position)
+{
+    for (const Obstacle& o : obstacles) {
+        if (o.room != currentRoom) continue;
+        bool overlapX = position.x + PLAYER_HALF_WIDTH > o.minX && position.x - PLAYER_HALF_WIDTH < o.maxX;
+        bool overlapZ = position.z + PLAYER_HALF_WIDTH > o.minZ && position.z - PLAYER_HALF_WIDTH < o.maxZ;
+        if (overlapX && overlapZ) return true;
+    }
+    return false;
+}
+
 // WASD walks, the arrow keys turn the view.
 void movePlayer(GLFWwindow* window)
 {
@@ -227,8 +252,16 @@ void movePlayer(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) direction -= forward;
     if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) direction += right;
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) direction -= right;
-    if (glm::length(direction) > 0.01f) // normalize: walking diagonally is not faster
-        playerPosition += glm::normalize(direction) * PLAYER_SPEED * time;
+    if (glm::length(direction) > 0.01f) { // normalize: walking diagonally is not faster
+        glm::vec3 step = glm::normalize(direction) * PLAYER_SPEED * time;
+
+        // Furniture: the x part and the z part of the step are tried separately, and each one is
+        // only taken if it does not walk into furniture. So the player slides along furniture.
+        glm::vec3 next = playerPosition + glm::vec3(step.x, 0.0f, 0.0f);
+        if (!hitsFurniture(next)) playerPosition = next;
+        next = playerPosition + glm::vec3(0.0f, 0.0f, step.z);
+        if (!hitsFurniture(next)) playerPosition = next;
+    }
 
     // Room boundaries: x and z are limited separately, so the player slides along the walls.
     glm::vec2 limit = roomHalfSize() - PLAYER_HALF_WIDTH;
@@ -243,7 +276,7 @@ bool canSee(glm::vec3 point)
     for (int i = 1; i < 50; i++) {
         glm::vec3 p = glm::mix(eyes, point, i / 50.0f);
         for (const Obstacle& o : obstacles)
-            if (o.room == currentRoom && p.x > o.minX && p.x < o.maxX && p.z > o.minZ && p.z < o.maxZ && p.y < o.height)
+            if (o.room == currentRoom && o.blocksView && p.x > o.minX && p.x < o.maxX && p.z > o.minZ && p.z < o.maxZ && p.y < o.height)
                 return false;
     }
     return true;
@@ -318,7 +351,8 @@ void updateInteraction()
             updateCamera();
             return;
         }
-        stage++; // CAMERA_IN -> ANIMATING -> CAMERA_OUT
+        if (stage == CAMERA_IN) stage = ANIMATING;
+        else stage = CAMERA_OUT; // the animation has finished
         stageTime = 0.0f;
     }
 
@@ -339,27 +373,6 @@ void updateInteraction()
     camera = Camera(position, glm::vec3(0.0f, 1.0f, 0.0f), yaw, pitch);
 }
 
-// Opens the door a little while the player is near it and closes it again (Lab 4: deltaTime).
-void updateDoor()
-{
-    glm::vec3 toDoor = interactions[DOOR].position - playerPosition;
-    toDoor.y = 0.0f;
-    bool isNear = !freeCamera && currentRoom == 1 && glm::length(toDoor) <= interactions[DOOR].maxDistance;
-    float change = glm::min(deltaTime, 0.1f) / 0.8f; // 0.8 seconds to open or close
-    doorAjar = glm::clamp(isNear ? doorAjar + change : doorAjar - change, 0.0f, 1.0f);
-}
-
-// How far the door leaves are open, in degrees: the larger of "ajar" and the interaction's animation.
-float doorAngle()
-{
-    float ajar = DOOR_AJAR_ANGLE * doorAjar;
-    if (stage != ANIMATING || activeObject != DOOR) return ajar;
-
-    float progress = stageTime / interactions[DOOR].duration;
-    if (enteringRoom) progress = glm::min(progress, 0.5f); // stays fully open instead of closing
-    return glm::max(ajar, DOOR_OPEN_ANGLE * glm::sin(glm::radians(180.0f * progress)));
-}
-
 // Puts the player at the room's starting point, with space behind for the camera.
 void resetPlayer()
 {
@@ -373,12 +386,9 @@ void resetPlayer()
 void enterRoom(int room)
 {
     endInteraction(); // switching rooms cancels it
-    doorAjar = 0.0f;
     currentRoom = room;
-    freeCamera = (room == 0);
     resetPlayer();
-    if (room == 0) camera = Camera(glm::vec3(0.0f, 0.6f, 6.0f));
-    else updateCamera();
+    updateCamera();
     std::cout << "Room " << room << std::endl;
 }
 
@@ -402,76 +412,49 @@ glm::mat4 shakeMatrix()
     return shake;
 }
 
-// Keys 1 and 2 choose the room (GLFW_PRESS: once per key press, as in Lab 3)
+// One action per key press (GLFW_PRESS: once per press, as in Lab 3)
 void keyCallback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
     if (action != GLFW_PRESS) return;
     if (key == GLFW_KEY_1) enterRoom(1);
     if (key == GLFW_KEY_2) enterRoom(2);
-    if (!freeCamera && key == GLFW_KEY_E) startInteraction();
-    if (!freeCamera && key == GLFW_KEY_ENTER) enterThroughDoor();
-    if (!freeCamera && key == GLFW_KEY_Z) directionalLevel = nextLevel(directionalLevel);
-    if (!freeCamera && key == GLFW_KEY_X) pointLevel = nextLevel(pointLevel);
-    if (!freeCamera && key == GLFW_KEY_C) spotLevel = nextLevel(spotLevel);
-    if (!freeCamera && key == GLFW_KEY_H) {
+    if (key == GLFW_KEY_E) startInteraction();
+    if (key == GLFW_KEY_ENTER) enterThroughDoor();
+    if (key == GLFW_KEY_Z) directionalLevel = nextLevel(directionalLevel);
+    if (key == GLFW_KEY_X) pointLevel = nextLevel(pointLevel);
+    if (key == GLFW_KEY_C) spotLevel = nextLevel(spotLevel);
+    if (key == GLFW_KEY_H) {
         horrorMode = !horrorMode;
         horrorTime = 0.0f;
     }
-    if (!freeCamera && key >= GLFW_KEY_F1 && key <= GLFW_KEY_F4) pressButton(key - GLFW_KEY_F1);
+    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F4) pressButton(key - GLFW_KEY_F1);
 }
 
-//Input: the player walks in rooms 1 and 2; room 0 and --cam keep the template's flying camera
+// Runs every frame: either an interaction plays, or the player walks and the camera follows.
 void processInput(GLFWwindow* window)
 {
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
         glfwSetWindowShouldClose(window, true);
 
-    updateDoor();
     if (stage != NO_INTERACTION) {
         updateInteraction();
+        // ENTER: once the door has been fully open (half of its animation) for DOOR_HOLD_TIME, go to the kitchen
         bool doorFullyOpen = stage == ANIMATING && stageTime >= interactions[DOOR].duration / 2.0f + DOOR_HOLD_TIME;
         if (enteringRoom && doorFullyOpen) enterRoom(2);
         return;
     }
-    if (!freeCamera) {
-        movePlayer(window);
-        updateCamera();
-        return;
-    }
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) camera.ProcessKeyboard(FORWARD, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) camera.ProcessKeyboard(BACKWARD, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) camera.ProcessKeyboard(LEFT, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) camera.ProcessKeyboard(RIGHT, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS) camera.ProcessKeyboard(UP, deltaTime);
-    if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS) camera.ProcessKeyboard(DOWN, deltaTime);
+    movePlayer(window);
+    updateCamera();
 }
 
+// Left click on a button (Lab 3 mouse callback)
 void mouseButtonCallback(GLFWwindow* window, int button, int action, int mods)
 {
-    if (button != GLFW_MOUSE_BUTTON_LEFT) return;
-    if (action == GLFW_PRESS) isMousePressed = true;
-    else if (action == GLFW_RELEASE) isMousePressed = false;
+    if (button != GLFW_MOUSE_BUTTON_LEFT || action != GLFW_PRESS) return;
 
-    if (action == GLFW_PRESS && !freeCamera) {
-        int clickedButton = buttonUnderMouse(window);
-        if (clickedButton == ENTER_BUTTON) enterThroughDoor();
-        else if (clickedButton != -1) pressButton(clickedButton);
-    }
-}
-
-void cursorPosCallback(GLFWwindow* window, double xpos, double ypos)
-{
-    float x = (float)xpos, y = (float)ypos;
-    if (isMousePressed && freeCamera)
-        camera.ProcessMouseMovement(x - lastX, lastY - y);
-    lastX = x;
-    lastY = y;
-}
-
-void scrollCallback(GLFWwindow* window, double xoffset, double yoffset)
-{
-    camera.ProcessMouseScroll((float)yoffset);
+    int clickedButton = buttonUnderMouse(window);
+    if (clickedButton == ENTER_BUTTON) enterThroughDoor();
+    else if (clickedButton != -1) pressButton(clickedButton);
 }
 
 void framebufferSizeCallback(GLFWwindow* window, int width, int height)
@@ -499,47 +482,8 @@ bool saveScreenshotBMP(const std::string& path, int w, int h)
     return true;
 }
 
-// Lights of the test scene (Lab 5 light setup): every field of every light must be set (an unset point light has
-// constant = 0, which divides by zero in the attenuation).
-void setLights(Shader& shader)
-{
-    shader.setVec3("viewPos", camera.Position);
-    shader.setFloat("material.shininess", 32.0f);
-
-    // directional: dim blue-green "underwater daylight" from above
-    shader.setVec3("dirLight.direction", -0.3f, -1.0f, -0.4f);
-    shader.setVec3("dirLight.ambient", 0.08f, 0.10f, 0.12f);
-    shader.setVec3("dirLight.diffuse", 0.35f, 0.40f, 0.45f);
-    shader.setVec3("dirLight.specular", 0.4f, 0.4f, 0.4f);
-
-    // point lights: warm lamp left, cool lamp right, two switched off (Lab 5 range-50 attenuation)
-    glm::vec3 pos[4] = { {-2.5f, 1.5f, 1.5f}, {2.5f, 1.5f, 1.5f}, {0, 0, 0}, {0, 0, 0} };
-    glm::vec3 col[4] = { {1.0f, 0.75f, 0.45f}, {0.45f, 0.65f, 1.0f}, {0, 0, 0}, {0, 0, 0} };
-    for (int i = 0; i < 4; i++) {
-        std::string p = "pointLights[" + std::to_string(i) + "].";
-        shader.setVec3(p + "position", pos[i]);
-        shader.setFloat(p + "constant", 1.0f);
-        shader.setFloat(p + "linear", 0.09f);
-        shader.setFloat(p + "quadratic", 0.032f);
-        shader.setVec3(p + "ambient", col[i] * 0.05f);
-        shader.setVec3(p + "diffuse", col[i]);
-        shader.setVec3(p + "specular", col[i]);
-    }
-
-    // spotlight: shines straight down on the centre model, soft edge 12.5 -> 17.5 degrees
-    shader.setVec3("spotLight.position", 0.0f, 4.0f, 0.0f);
-    shader.setVec3("spotLight.direction", 0.0f, -1.0f, 0.0f);
-    shader.setFloat("spotLight.cutOff", glm::cos(glm::radians(12.5f)));
-    shader.setFloat("spotLight.outerCutOff", glm::cos(glm::radians(17.5f)));
-    shader.setFloat("spotLight.constant", 1.0f);
-    shader.setFloat("spotLight.linear", 0.09f);
-    shader.setFloat("spotLight.quadratic", 0.032f);
-    shader.setVec3("spotLight.ambient", 0.0f, 0.0f, 0.0f);
-    shader.setVec3("spotLight.diffuse", 1.0f, 1.0f, 1.0f);
-    shader.setVec3("spotLight.specular", 1.0f, 1.0f, 1.0f);
-}
-
 // Lights of the dining room and kitchen (Lab 5 6_multiple_lights uniforms).
+// Every field of every light is set: an unset point light has constant = 0, which divides by zero in the attenuation.
 // Every colour is multiplied by its light's level, so level 0 switches that light off completely.
 void setRoomLights(Shader& shader)
 {
@@ -680,7 +624,6 @@ glm::mat4 place(glm::vec3 position, float rotateY = 0.0f, float scale = 1.0f, fl
 // Each one is checked on its own: near a corner the camera can be outside two walls, and both are skipped.
 bool isHidden(const SceneObject& object)
 {
-    if (freeCamera) return false; // --cam draws everything
     glm::vec2 room = roomHalfSize();
     if (object.side == CEILING) return camera.Position.y > ROOM_HEIGHT;
     if (object.side == BACK_WALL) return camera.Position.z < -room.y;
@@ -709,16 +652,19 @@ glm::mat4 rotateAround(glm::vec3 pivot, float degrees, glm::vec3 axis)
     return glm::translate(matrix, -pivot);
 }
 
-// Extra movement of one part of the active object or the entrance door. The pivots are the hinges stored in the model files.
+// Extra movement of one part of the object being animated (drawRoom only calls this while ANIMATING).
+// The pivots are the hinges stored in the model files.
 glm::mat4 partMovement(const std::string& part)
 {
     glm::vec3 yAxis(0.0f, 1.0f, 0.0f), zAxis(0.0f, 0.0f, 1.0f);
-    if (part == "large_castle_door_left") return rotateAround(glm::vec3(-0.987f, 0.0f, 0.022f), -doorAngle(), yAxis);
-    if (part == "large_castle_door_right") return rotateAround(glm::vec3(0.896f, 0.0f, 0.021f), doorAngle(), yAxis);
-    if (stage != ANIMATING) return glm::mat4(1.0f); // only the door moves outside an interaction
-
     float progress = stageTime / interactions[activeObject].duration; // 0 to 1
     float open = glm::sin(glm::radians(180.0f * progress));           // 0 -> 1 -> 0: opens and closes
+
+    // entrance door: E opens and closes it; ENTER keeps it fully open after the halfway point
+    float doorOpen = open;
+    if (enteringRoom && progress > 0.5f) doorOpen = 1.0f;
+    if (part == "large_castle_door_left") return rotateAround(glm::vec3(-0.987f, 0.0f, 0.022f), -DOOR_OPEN_ANGLE * doorOpen, yAxis);
+    if (part == "large_castle_door_right") return rotateAround(glm::vec3(0.896f, 0.0f, 0.021f), DOOR_OPEN_ANGLE * doorOpen, yAxis);
 
     // clockwise, whole turns; the clock's centre is its origin
     if (part == "wall_clock_second_hand") return rotateAround(glm::vec3(0.0f), -360.0f * 12.0f * progress, zAxis);
@@ -771,13 +717,12 @@ void drawRoom(std::vector<SceneObject>& room, Shader& shader)
     for (SceneObject& object : room) {
         if (isHidden(object)) continue;
         bool isActive = stage == ANIMATING && object.interactive == activeObject;
-        bool isAjarDoor = object.interactive == DOOR && doorAjar > 0.0f;
-        if (isActive || isAjarDoor) {
+        if (isActive) {
             drawMovingObject(object, shader);
             continue;
         }
         glm::mat4 transform = object.transform; // a copy: the original is never changed
-        if (horrorMode && !freeCamera) transform = transform * horrorMovement(object.horrorMove);
+        if (horrorMode) transform = transform * horrorMovement(object.horrorMove);
         shader.setMat4("model", transform);
         object.model->Draw(shader);
     }
@@ -801,8 +746,6 @@ GLFWwindow* createWindow()
     glfwMakeContextCurrent(window);
     glfwSetKeyCallback(window, keyCallback);
     glfwSetMouseButtonCallback(window, mouseButtonCallback);
-    glfwSetCursorPosCallback(window, cursorPosCallback);
-    glfwSetScrollCallback(window, scrollCallback);
     glfwSetFramebufferSizeCallback(window, framebufferSizeCallback);
 
     if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
@@ -872,39 +815,12 @@ void drawButtons(GLFWwindow* window, Shader& shader, unsigned int rectangle, uns
     glEnable(GL_DEPTH_TEST);
 }
 
-// Room 0: three models to check loading, textures and transparency.
-void drawTestScene(Shader& shader, Model& backpack, Model& barrel, Model& clock, float time)
-{
-    // Each model has its own model matrix with a different translate / rotate / scale.
-    glm::mat4 model(1.0f);
-    model = glm::translate(model, glm::vec3(-2.5f, 0.0f, 0.0f));
-    model = glm::rotate(model, glm::radians(30.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-    model = glm::scale(model, glm::vec3(0.8f));
-    shader.setMat4("model", model);
-    backpack.Draw(shader);
-
-    model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(0.0f, -1.0f, 0.0f));
-    model = glm::rotate(model, time * glm::radians(40.0f), glm::vec3(0.0f, 1.0f, 0.0f)); // animated spin
-    model = glm::scale(model, glm::vec3(2.0f));
-    shader.setMat4("model", model);
-    barrel.Draw(shader);
-
-    model = glm::mat4(1.0f);
-    model = glm::translate(model, glm::vec3(2.5f, 0.3f, 0.0f));
-    model = glm::rotate(model, glm::radians(-25.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-    model = glm::scale(model, glm::vec3(5.0f));
-    shader.setMat4("model", model);
-    clock.Draw(shader);
-}
-
 int main(int argc, char** argv) {
+    // --room <1|2>: room to start in (default 1)
     // --shot <file.bmp>: render ~2 s, save a screenshot, exit (automated rendering check)
     // --test-missing: also try loading a model that does not exist (error-path check)
-    // --room <0|1|2>: room to start in (default 1)
     std::string shotPath;
     bool testMissing = false;
-    bool cameraGiven = false;
     int startRoom = 1;
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -912,24 +828,12 @@ int main(int argc, char** argv) {
         else if (a == "--test-missing") testMissing = true;
         else if (a == "--room" && i + 1 < argc) {
             std::string room = argv[++i];
-            if (room == "0") startRoom = 0;
-            else if (room == "1") startRoom = 1;
+            if (room == "1") startRoom = 1;
             else if (room == "2") startRoom = 2;
-            else std::cerr << "ERROR: --room must be 0, 1 or 2; starting in room 1\n";
-        }
-        else if (a == "--cam" && i + 5 < argc) { // --cam x y z yaw pitch: fixed viewpoint for screenshots
-            camera = Camera(glm::vec3(std::stof(argv[i + 1]), std::stof(argv[i + 2]), std::stof(argv[i + 3])),
-                            glm::vec3(0.0f, 1.0f, 0.0f), std::stof(argv[i + 4]), std::stof(argv[i + 5]));
-            cameraGiven = true;
-            i += 5;
+            else std::cerr << "ERROR: --room must be 1 or 2; starting in room 1\n";
         }
     }
-    if (cameraGiven) { // keep the --cam viewpoint
-        currentRoom = startRoom;
-        freeCamera = true;
-        resetPlayer();
-    }
-    else enterRoom(startRoom);
+    enterRoom(startRoom);
 
     GLFWwindow* window = createWindow();
     if (!window) return -1;
@@ -947,17 +851,12 @@ int main(int argc, char** argv) {
         TextureFromFile("enter.png", "textures/buttons")
     };
 
-    // Three test models: OBJ with diffuse+specular maps, glTF single mesh, glTF multi-part with glass.
-    Model backpack("models/backpack/backpack.obj");
-    Model barrel("models/Barrel_01/Barrel_01_1k.gltf");
-    Model clock("models/wall_clock/wall_clock_1k.gltf");
-    addMissingTexture(clock, "wall_clock", "models/wall_clock", "wall_clock_glass_roughness.png", 0.4f);
     if (testMissing) {
         Model missing("models/does_not_exist/nothing.obj");
         std::cout << "missing model loaded=" << missing.loaded << " meshes=" << missing.meshes.size() << "\n";
     }
 
-    // Dining room models (the clock is loaded above)
+    // Dining room models
     Model diningFloor("models/rooms/dining_floor.obj");
     Model diningCeiling("models/rooms/dining_ceiling.obj");
     Model diningWallLong("models/rooms/dining_wall_long.obj");
@@ -972,6 +871,8 @@ int main(int argc, char** argv) {
     Model stool("models/wooden_stool_01/wooden_stool_01_1k.gltf");
     Model fish("models/BarramundiFish/BarramundiFish.gltf");
     Model aquarium("models/aquarium_tank/aquarium_tank.obj");
+    Model clock("models/wall_clock/wall_clock_1k.gltf");
+    addMissingTexture(clock, "wall_clock", "models/wall_clock", "wall_clock_glass_roughness.png", 0.4f);
 
     // Kitchen models
     Model kitchenFloor("models/rooms/kitchen_floor.obj");
@@ -1072,22 +973,18 @@ int main(int argc, char** argv) {
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
         sceneShader.use();
-        if (freeCamera) setLights(sceneShader); // room 0 and --cam use the test lights
-        else setRoomLights(sceneShader);
+        setRoomLights(sceneShader);
 
         glfwGetFramebufferSize(window, &fbW, &fbH);
         float aspect = (fbH > 0) ? (float)fbW / (float)fbH : 1.0f;
         glm::mat4 projection = getProjection(aspect);
         glm::mat4 view = camera.GetViewMatrix();
-        if (horrorMode && !freeCamera) view = shakeMatrix() * view;
+        if (horrorMode) view = shakeMatrix() * view;
         sceneShader.setMat4("projection", projection);
         sceneShader.setMat4("view", view);
 
-        if (currentRoom == 0) {
-            drawTestScene(sceneShader, backpack, barrel, clock, currentFrame);
-        }
         // first person: we are the player; during an interaction the player would block the view
-        else if (freeCamera || (stage == NO_INTERACTION && (currentView != PERSPECTIVE_VIEW || !firstPerson))) {
+        if (stage == NO_INTERACTION && (currentView != PERSPECTIVE_VIEW || !firstPerson)) {
             // The player is drawn before the room, so it can be seen through the glass models.
             // The model faces -Z, which is yaw -90.
             sceneShader.setMat4("model", place(playerPosition, -(playerYaw + 90.0f), PLAYER_SCALE));
@@ -1096,7 +993,7 @@ int main(int argc, char** argv) {
         if (currentRoom == 1) drawRoom(diningRoom, sceneShader);
         if (currentRoom == 2) drawRoom(kitchen, sceneShader);
 
-        if (!freeCamera && stage == NO_INTERACTION) { // buttons, on top of everything
+        if (stage == NO_INTERACTION) { // buttons, on top of everything
             drawButtons(window, buttonShader, buttonVAO, buttonLabels);
         }
 
