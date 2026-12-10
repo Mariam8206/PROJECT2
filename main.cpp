@@ -342,7 +342,6 @@ void updateInteraction()
     float closeUp = 1.0f;
     if (stage == CAMERA_IN) closeUp = stageTime / CAMERA_TRAVEL_TIME;
     if (stage == CAMERA_OUT) closeUp = 1.0f - stageTime / CAMERA_TRAVEL_TIME;
-    closeUp = glm::smoothstep(0.0f, 1.0f, closeUp); // gentle start and stop
 
     usePerspectiveCamera();
     glm::vec3 position = glm::mix(camera.Position, object.cameraPosition, closeUp);
@@ -571,7 +570,7 @@ void removeUntexturedPart(Model& model, const std::string& partName)
 enum RoomSide { FURNITURE, CEILING, BACK_WALL, FRONT_WALL, LEFT_WALL, RIGHT_WALL, ON_BACK_WALL };
 
 // How an object moves on its own in horror mode (see horrorMovement)
-enum HorrorMove { NO_MOVE, FLOATING, SWINGING_LAMP, SWINGING_PAN, SWINGING_SPOON };
+enum HorrorMove { NO_MOVE, FLOATING, SWINGING_LAMP };
 
 // One model placed in a room. The same model can be placed several times.
 struct SceneObject {
@@ -659,16 +658,13 @@ void drawMovingObject(SceneObject& object, Shader& shader)
 // Extra movement of a whole object in horror mode, in the model's own coordinates.
 glm::mat4 horrorMovement(int move)
 {
-    float swing = glm::sin(2.0f * horrorTime); // -1 to 1
     if (move == FLOATING) { // rises up to 20 cm and turns around its own centre
         float height = 0.1f - 0.1f * glm::cos(horrorTime);
         glm::mat4 matrix = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, height, 0.0f));
         return glm::rotate(matrix, glm::radians(30.0f * horrorTime), glm::vec3(0.0f, 1.0f, 0.0f));
     }
-    // the lamp's origin is at its ceiling plates; pans and spoons swing from the top of the handle
-    if (move == SWINGING_LAMP) return rotateAround(glm::vec3(0.0f), 6.0f * swing, glm::vec3(1.0f, 0.0f, 0.0f));
-    if (move == SWINGING_PAN) return rotateAround(glm::vec3(0.0f, 0.0f, -0.345f), 12.0f * swing, glm::vec3(0.0f, 1.0f, 0.0f));
-    if (move == SWINGING_SPOON) return rotateAround(glm::vec3(0.010f, 0.0f, -0.185f), 12.0f * swing, glm::vec3(0.0f, 1.0f, 0.0f));
+    // the lamp's origin is where it hangs from the ceiling, so a plain rotation swings it (Lab 4)
+    if (move == SWINGING_LAMP) return glm::rotate(glm::mat4(1.0f), glm::radians(6.0f * glm::sin(2.0f * horrorTime)), glm::vec3(1.0f, 0.0f, 0.0f));
     return glm::mat4(1.0f);
 }
 
@@ -873,11 +869,11 @@ int main() {
         { &jug,              place(glm::vec3(0.45f, 0.788f, -2.15f)), FURNITURE, NOT_INTERACTIVE, FLOATING }, // on the counter
         { &jug,              place(glm::vec3(0.7f,  0.788f, -2.1f)), FURNITURE, NOT_INTERACTIVE, FLOATING },
         // pans and spoons hang on the back wall: 90 degrees around X turns their handles up
-        { &pan,              place(glm::vec3(-0.7f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
-        { &pan,              place(glm::vec3(-0.35f, 1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
-        { &spoon,            place(glm::vec3( 0.0f,  1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON },
-        { &spoon,            place(glm::vec3( 0.25f, 1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_SPOON },
-        { &pan,              place(glm::vec3( 0.6f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL, NOT_INTERACTIVE, SWINGING_PAN },
+        { &pan,              place(glm::vec3(-0.7f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL },
+        { &pan,              place(glm::vec3(-0.35f, 1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL },
+        { &spoon,            place(glm::vec3( 0.0f,  1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL },
+        { &spoon,            place(glm::vec3( 0.25f, 1.8f,  -2.48f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL },
+        { &pan,              place(glm::vec3( 0.6f,  1.65f, -2.49f), 0.0f, 1.0f, 90.0f), ON_BACK_WALL },
 
         { &stove,            place(glm::vec3(-3.15f,  0.0f,   -1.2f), 90.0f) },
         { &pot,              place(glm::vec3(-3.004f, 0.859f, -1.075f), 90.0f), FURNITURE, POT }, // on the front-left burner
