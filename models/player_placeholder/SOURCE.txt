@@ -1,2 +1,4 @@
 Temporary player model: an original wooden mannequin made for this project (not counted as an environment model).
-Images are reused from models/rooms and models/aquarium_tank (Poly Haven, CC0); see their SOURCE.txt files.
+Images (Poly Haven, CC0):
+- sand_diff.jpg (head) = coast_sand_01, https://polyhaven.com/a/coast_sand_01
+- roof_planks.jpg and blue_painted_planks.jpg are reused from models/rooms; see its SOURCE.txt.

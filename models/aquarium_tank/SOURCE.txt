@@ -1,6 +1,0 @@
-Aquarium tank: our own geometry for this project (not a third-party model, not counted as an imported model).
-Images (all CC0):
-- wood_diff.jpg  = roof_planks, https://polyhaven.com/a/roof_planks
-- back_diff.jpg  = blue_painted_planks, https://polyhaven.com/a/blue_painted_planks
-- sand_diff.jpg  = coast_sand_01, https://polyhaven.com/a/coast_sand_01
-- glass_diff.jpg = Fingerprints002 colour map, https://ambientcg.com/view?id=Fingerprints002

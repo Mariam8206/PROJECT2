@@ -4,7 +4,7 @@ map_Kd ../rooms/roof_planks.jpg
 
 newmtl head
 Kd 1 1 1
-map_Kd ../aquarium_tank/sand_diff.jpg
+map_Kd sand_diff.jpg
 
 # nose and chest badge: show which way the player faces
 newmtl front
