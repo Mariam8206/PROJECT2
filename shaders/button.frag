@@ -1,10 +1,9 @@
 #version 430 core
-// Shows the button's label image; u_Highlight mixes in yellow (Lab 3).
 in vec2 TexCoords;
 out vec4 FragColor;
 
 uniform sampler2D u_Label;
-uniform float u_Highlight; // 0 = normal, higher = more yellow
+uniform float u_Highlight;
 
 void main()
 {

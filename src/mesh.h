@@ -28,7 +28,6 @@ struct Texture {
 
 // A Mesh is one drawable piece of a model: its own vertices, indices, and
 // the textures that go with it. A Model is just a collection of these.
-// 1x1 solid texture, created once per grey level; used when a mesh lacks a map.
 inline unsigned int SolidTexture(unsigned char level)
 {
     static unsigned int cache[256] = {};
@@ -48,8 +47,8 @@ public:
     std::vector<Vertex>       vertices;
     std::vector<unsigned int> indices;
     std::vector<Texture>      textures;
-    std::string name;   // Assimp node name, e.g. "wall_clock_minute_hand" - lets the animations find moving parts
-    glm::vec3   color;  // material diffuse colour; multiplies the diffuse map
+    std::string name;
+    glm::vec3   color;
     unsigned int VAO;
 
     Mesh(std::vector<Vertex> vertices, std::vector<unsigned int> indices, std::vector<Texture> textures,
@@ -61,9 +60,6 @@ public:
     }
 
     // Binds this mesh's textures to texture units, then draws it.
-    // Shader uniforms are named "material.texture_diffuse1", "material.texture_specular1", ...
-    // (see shaders/scene.frag). Missing maps get a fallback so a sampler never reads a stale unit:
-    // white diffuse (colour comes from material.color) and dark-grey specular (faint highlight).
     void Draw(Shader& shader)
     {
         unsigned int diffuseNr = 1;
@@ -72,7 +68,7 @@ public:
 
         for (; unit < textures.size(); unit++)
         {
-            glActiveTexture(GL_TEXTURE0 + unit); // activate texture unit before binding
+            glActiveTexture(GL_TEXTURE0 + unit);
 
             std::string number;
             std::string type = textures[unit].type;

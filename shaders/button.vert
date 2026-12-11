@@ -1,5 +1,4 @@
 #version 430 core
-// On-screen button: a flat rectangle placed directly in screen coordinates (Lab 3).
 layout (location = 0) in vec2 aPos;
 layout (location = 1) in vec2 aTexCoords;
 

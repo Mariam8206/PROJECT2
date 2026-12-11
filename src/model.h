@@ -60,16 +60,12 @@ private:
             std::cerr << "ERROR::ASSIMP:: " << path << ": " << importer.GetErrorString() << std::endl;
             return;
         }
-        directory = path.substr(0, path.find_last_of("/\\")); // accept both / and Windows \ separators
+        directory = path.substr(0, path.find_last_of("/\\"));
 
         processNode(scene->mRootNode, scene, aiMatrix4x4());
 
     }
 
-    // Assimp stores geometry in a tree of nodes. Each node has a transform
-    // relative to its parent, so a part's real place in the model is the
-    // product of all transforms from the root down to it. We bake that into
-    // the vertices, then flatten the tree into one list of meshes.
     void processNode(aiNode* node, const aiScene* scene, const aiMatrix4x4& parentTransform)
     {
         aiMatrix4x4 transform = parentTransform * node->mTransformation;
@@ -90,7 +86,6 @@ private:
         std::vector<unsigned int> indices;
         std::vector<Texture> textures;
 
-        // Normals use the inverse-transpose so non-uniform scales don't tilt them (Lab 5 normal matrix).
         aiMatrix3x3 normalMatrix = aiMatrix3x3(transform).Inverse().Transpose();
 
         for (unsigned int i = 0; i < mesh->mNumVertices; i++)
@@ -135,12 +130,11 @@ private:
             auto specularMaps = loadMaterialTextures(material, aiTextureType_SPECULAR, "texture_specular");
             textures.insert(textures.end(), specularMaps.begin(), specularMaps.end());
 
-            // Diffuse colour tints the map; untextured parts (e.g. the champagne bottles) get their colour from here.
             aiColor4D diffuse;
             if (material->Get(AI_MATKEY_COLOR_DIFFUSE, diffuse) == AI_SUCCESS)
                 color = glm::vec3(diffuse.r, diffuse.g, diffuse.b);
             if (!diffuseMaps.empty())
-                color = glm::vec3(1.0f); // shortcut: OBJ files often set Kd to grey alongside a map; trust the map
+                color = glm::vec3(1.0f);
         }
 
         return Mesh(vertices, indices, textures, nodeName, color);
@@ -170,15 +164,14 @@ private:
                 texture.id = TextureFromFile(str.C_Str(), directory);
                 texture.type = typeName;
                 texture.path = str.C_Str();
-                if (texture.id) textures.push_back(texture); // failed load -> mesh falls back to a solid texture
-                textures_loaded.push_back(texture); // remember it for next time (failures too, so no retry spam)
+                if (texture.id) textures.push_back(texture);
+                textures_loaded.push_back(texture);
             }
         }
         return textures;
     }
 };
 
-// Loads an image file from disk into a new OpenGL texture and returns its ID (0 if the file can't be read).
 inline unsigned int TextureFromFile(const char* path, const std::string& directory)
 {
     std::string filename = directory + '/' + std::string(path);
@@ -189,7 +182,7 @@ inline unsigned int TextureFromFile(const char* path, const std::string& directo
     if (data)
     {
         glGenTextures(1, &textureID);
-        glPixelStorei(GL_UNPACK_ALIGNMENT, 1); // rows of odd-width RGB images aren't 4-byte aligned
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         GLenum format = GL_RGB;
         if (nrComponents == 1)      format = GL_RED;
         else if (nrComponents == 3) format = GL_RGB;

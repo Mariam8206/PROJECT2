@@ -1,14 +1,11 @@
 #version 430 core
-// Lab 5 (6_multiple_lights) Phong shader: 1 directional + NR_POINT_LIGHTS point + 1 spot light.
-// Changes from the lab: samplers are named the way mesh.h binds them (texture_diffuse1 / texture_specular1),
-// a per-material colour multiplies the diffuse map, and back faces flip their normal.
 out vec4 FragColor;
 
 struct Material {
-    sampler2D texture_diffuse1;  // white 1x1 fallback when the mesh has no diffuse map
-    sampler2D texture_specular1; // grey 1x1 fallback when the mesh has no specular map
+    sampler2D texture_diffuse1;
+    sampler2D texture_specular1;
     float shininess;
-    vec3 color;                  // Assimp diffuse colour (glTF baseColorFactor)
+    vec3 color;
 };
 
 struct DirLight {
@@ -53,7 +50,7 @@ uniform PointLight pointLights[NR_POINT_LIGHTS];
 uniform SpotLight spotLight;
 uniform Material material;
 
-vec3 albedo;   // sampled once per fragment, shared by all light functions
+vec3 albedo;
 vec3 specMap;
 
 vec3 CalcDirLight(DirLight light, vec3 normal, vec3 viewDir);
@@ -66,7 +63,7 @@ void main()
     specMap = vec3(texture(material.texture_specular1, TexCoords));
 
     vec3 norm = normalize(Normal);
-    if (!gl_FrontFacing) norm = -norm; // double-sided meshes (thin parts seen from behind) light their back face too
+    if (!gl_FrontFacing) norm = -norm;
     vec3 viewDir = normalize(viewPos - FragPos);
 
     vec3 result = CalcDirLight(dirLight, norm, viewDir);
@@ -113,7 +110,7 @@ vec3 CalcSpotLight(SpotLight light, vec3 normal, vec3 fragPos, vec3 viewDir)
     float attenuation = 1.0 / (light.constant + light.linear * distance + light.quadratic * (distance * distance));
     float theta = dot(lightDir, normalize(-light.direction));
     float epsilon = light.cutOff - light.outerCutOff;
-    float intensity = clamp((theta - light.outerCutOff) / epsilon, 0.0, 1.0); // soft edge (Lab 5 ch.5)
+    float intensity = clamp((theta - light.outerCutOff) / epsilon, 0.0, 1.0);
     vec3 ambient = light.ambient * albedo;
     vec3 diffuse = light.diffuse * diff * albedo;
     vec3 specular = light.specular * spec * specMap;
