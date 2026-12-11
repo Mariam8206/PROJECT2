@@ -1,0 +1,5 @@
+Title: wall_clock
+Source: Poly Haven (https://polyhaven.com); the exact asset page was not recorded
+License: CC0 (Poly Haven site-wide licence, https://polyhaven.com/license), no credit required
+Format: glTF 1k, external .bin and JPG textures
+Note: the untextured glass cover is not drawn (removeUntexturedPart in src/main.cpp)

@@ -45,7 +45,7 @@ enum Stage { NO_INTERACTION, CAMERA_IN, ANIMATING, CAMERA_OUT };
 
 struct Interaction {
     int room;
-    glm::vec3 position;       // the point the player must be near, face and see
+    glm::vec3 position;       // the point the player must be near and face
     float maxDistance;        // metres, measured on the floor
     float maxAngle;           // degrees to each side of where the player faces
     glm::vec3 cameraPosition; // close-up view
@@ -224,7 +224,8 @@ void movePlayer(GLFWwindow* window)
     if (glfwGetKey(window, GLFW_KEY_RIGHT) == GLFW_PRESS) playerYaw += TURN_SPEED * time;
     if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) viewPitch += TURN_SPEED * time;
     if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) viewPitch -= TURN_SPEED * time;
-    viewPitch = glm::clamp(viewPitch, -89.0f, 89.0f); // Lab 4 clampPitch
+    if (firstPerson) viewPitch = glm::clamp(viewPitch, -89.0f, 89.0f); // Lab 4 clampPitch
+    else viewPitch = glm::clamp(viewPitch, -50.0f, 30.0f);              // third person: stay between floor and ceiling
 
     glm::vec3 forward = playerForward();
     glm::vec3 right = glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f));
