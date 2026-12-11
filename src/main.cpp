@@ -40,7 +40,7 @@ const float ROOM_HEIGHT = 3.2f;
 
 // Interactions: press E near an object while facing it. The camera moves to the object,
 // the object plays its animation once, and the camera goes back.
-enum InteractiveObject { NOT_INTERACTIVE = -1, DOOR, CLOCK, FRIDGE, POT, INTERACTIVE_COUNT };
+enum InteractiveObject { NOT_INTERACTIVE = -1, DOOR, CLOCK, FRIDGE, POT, REGISTER, LAMP, CABINET, DRAWER, INTERACTIVE_COUNT };
 enum Stage { NO_INTERACTION, CAMERA_IN, ANIMATING, CAMERA_OUT };
 
 struct Interaction {
@@ -57,7 +57,11 @@ const Interaction interactions[INTERACTIVE_COUNT] = { // same order as enum Inte
     { 1, glm::vec3( 0.0f, 1.5f,  -3.9f),  2.5f, 35.0f, glm::vec3(-1.4f,  1.5f,  -2.2f),   glm::vec3(-0.2f, 1.5f,  -3.5f),   2.5f }, // door (from the left: open leaves show their faces)
     { 1, glm::vec3(-2.0f, 2.2f,  -3.95f), 2.0f, 25.0f, glm::vec3(-2.0f,  2.2f,  -3.15f),  glm::vec3(-2.0f, 2.2f,  -3.9f),   3.0f }, // clock
     { 2, glm::vec3( 2.5f, 1.3f,  -1.43f), 1.8f, 30.0f, glm::vec3( 1.5f,  1.35f, -1.45f),  glm::vec3( 3.0f, 1.3f,  -1.45f),  2.5f }, // fridge
-    { 2, glm::vec3(-3.0f, 0.95f, -1.08f), 1.2f, 20.0f, glm::vec3(-2.66f, 1.0f,  -1.075f), glm::vec3(-3.0f, 0.97f, -1.075f), 2.5f }  // pot (leaves room for the lifted lid)
+    { 2, glm::vec3(-3.0f, 0.95f, -1.08f), 1.2f, 20.0f, glm::vec3(-2.66f, 1.0f,  -1.075f), glm::vec3(-3.0f, 0.97f, -1.075f), 2.5f }, // pot (leaves room for the lifted lid)
+    { 1, glm::vec3( 3.29f, 1.16f, -0.94f), 1.6f, 30.0f, glm::vec3( 3.95f, 1.45f, -0.94f),  glm::vec3( 3.3f, 1.2f, -0.94f),  2.5f }, // cash register (camera behind the counter: the drawer opens towards the cashier)
+    { 1, glm::vec3(-2.2f, 2.8f,   0.3f),  2.0f, 30.0f, glm::vec3(-2.2f,  2.05f,  1.35f),  glm::vec3(-2.2f, 2.75f,  0.3f),   2.5f }, // left hanging lamp
+    { 2, glm::vec3(-2.95f, 0.6f,  -0.2f), 1.5f, 30.0f, glm::vec3(-1.5f,  1.0f,  -0.2f),   glm::vec3(-3.0f, 0.55f, -0.2f),   2.5f }, // cabinet doors
+    { 2, glm::vec3( 0.72f, 0.63f, -1.55f), 1.5f, 30.0f, glm::vec3( 1.3f,  1.25f, -0.55f),  glm::vec3( 0.72f, 0.6f, -1.55f),  2.5f }  // prep-counter drawer
 };
 const float CAMERA_TRAVEL_TIME = 1.0f; // seconds, each way
 
@@ -443,6 +447,11 @@ void setRoomLights(Shader& shader)
         position[0] = glm::vec3(-2.2f, 2.3f, 0.3f);
         position[1] = glm::vec3( 2.4f, 2.3f, 0.3f);
         color[0] = color[1] = glm::vec3(1.0f, 0.78f, 0.5f);
+        // interaction: the left lamp turns on (brighter and whiter) and back, with partMovement's 0 -> 1 -> 0 curve
+        if (stage == ANIMATING && activeObject == LAMP) {
+            float on = glm::sin(glm::radians(180.0f * stageTime / interactions[LAMP].duration));
+            color[0] = glm::mix(color[0], glm::vec3(1.0f), 0.5f * on) * (1.0f + 3.0f * on);
+        }
     }
     else { // ceiling light and the stove's orange glow
         position[0] = glm::vec3(0.0f, 2.8f, 0.4f);
@@ -606,6 +615,16 @@ glm::mat4 partMovement(const std::string& part)
 
     if (part == "pot_enamel_01_lid") // lifts 6 cm and comes back down
         return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.06f * open, 0.0f));
+
+    if (part == "CashRegister_011_drawer") // the model's drawer stands open: it slides shut and springs open again
+        return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -0.18f * open));
+
+    // cabinet doors: hinges on the outer edges, both open outwards
+    if (part == "painted_wooden_cabinet_door_01") return rotateAround(glm::vec3(-0.568f, 0.0f, 0.211f), -90.0f * open, yAxis);
+    if (part == "painted_wooden_cabinet_door_02") return rotateAround(glm::vec3(0.568f, 0.0f, 0.211f), 90.0f * open, yAxis);
+
+    if (part == "metal_office_desk_drawer_01") // slides out 30 cm and back
+        return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.3f * open));
     return glm::mat4(1.0f); // every other part stays still
 }
 
@@ -796,7 +815,7 @@ int main() {
 
         { &entranceDoor,    place(glm::vec3(0.044f, 0.03f, -3.9f)), ON_BACK_WALL, DOOR, NO_MOVE },
         { &cashierCounter,  place(glm::vec3(3.2f, 0.0f, -1.0f), -90.0f) },
-        { &cashRegister,    place(glm::vec3(3.0f, 1.088f, -0.925f), 90.0f) }, // on the counter
+        { &cashRegister,    place(glm::vec3(3.0f, 1.088f, -0.925f), 90.0f), FURNITURE, REGISTER }, // on the counter
         { &menuBoard,       place(glm::vec3(2.0f, 0.0f, -2.9f), -20.0f) },
 
         // three tables, each with a small barrel and a stool to sit on
@@ -812,7 +831,7 @@ int main() {
 
         { &wineBarrel,      place(glm::vec3(4.5f, 0.0f, -3.5f)) },            // storage behind the cashier
         { &wineBarrel,      place(glm::vec3(3.7f, 0.0f, -3.5f)) },
-        { &lamp,            place(glm::vec3(-2.2f, 3.19f, 0.3f), 90.0f), FURNITURE, NOT_INTERACTIVE, SWINGING_LAMP }, // just below the ceiling
+        { &lamp,            place(glm::vec3(-2.2f, 3.19f, 0.3f), 90.0f), FURNITURE, LAMP, SWINGING_LAMP }, // just below the ceiling
         { &lamp,            place(glm::vec3( 2.4f, 3.19f, 0.3f), 90.0f), FURNITURE, NOT_INTERACTIVE, SWINGING_LAMP },
 
         { &clock,           place(glm::vec3(-2.0f, 2.2f, -3.99f), 0.0f, 2.0f), ON_BACK_WALL, CLOCK, NO_MOVE }
@@ -825,7 +844,7 @@ int main() {
         { &kitchenWallShort, place(glm::vec3(-3.5f, 0.0f,  0.0f), 90.0f), LEFT_WALL },
         { &kitchenWallShort, place(glm::vec3( 3.5f, 0.0f,  0.0f), -90.0f), RIGHT_WALL },
 
-        { &prepCounter,      place(glm::vec3(0.0f,  0.0f,   -2.0f)) },
+        { &prepCounter,      place(glm::vec3(0.0f,  0.0f,   -2.0f)), FURNITURE, DRAWER },
         { &jug,              place(glm::vec3(0.45f, 0.788f, -2.15f)), FURNITURE, NOT_INTERACTIVE, FLOATING }, // on the counter
         { &jug,              place(glm::vec3(0.7f,  0.788f, -2.1f)), FURNITURE, NOT_INTERACTIVE, FLOATING },
         // pans and spoons hang on the back wall: 90 degrees around X turns their handles up
@@ -837,7 +856,7 @@ int main() {
 
         { &stove,            place(glm::vec3(-3.15f,  0.0f,   -1.2f), 90.0f) },
         { &pot,              place(glm::vec3(-3.004f, 0.859f, -1.075f), 90.0f), FURNITURE, POT }, // on the front-left burner
-        { &cabinet,          place(glm::vec3(-3.2f,   0.0f,   -0.2f), 90.0f) },
+        { &cabinet,          place(glm::vec3(-3.2f,   0.0f,   -0.2f), 90.0f), FURNITURE, CABINET },
         { &shelf,            place(glm::vec3( 3.15f,  0.0f,   -0.2f), -90.0f) },
         { &cart,             place(glm::vec3( 2.9f,   0.0f,    1.4f), 90.0f) },
 
