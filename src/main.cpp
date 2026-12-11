@@ -20,7 +20,7 @@ Camera camera; // placed by updateCamera() every frame
 
 int currentRoom = 1; // 1 = dining room, 2 = kitchen
 
-// Player (temporary model: change the path to replace it)
+// Player model, movement and camera distances
 const char* PLAYER_MODEL = "models/player_placeholder/player.obj";
 const float PLAYER_SPEED = 2.5f;       // metres per second
 const float TURN_SPEED = 90.0f;        // degrees per second (Lab 4 ARROW_TURN_SPEED)
@@ -80,27 +80,27 @@ const float DOOR_OPEN_ANGLE = 80.0f;   // degrees
 
 // Furniture boxes on the floor (sizes measured from the models, in metres).
 // Every box stops the player from walking through that furniture (hitsFurniture).
-struct Obstacle { int room; float minX, maxX, minZ, maxZ, height; };
+struct Obstacle { int room; float minX, maxX, minZ, maxZ; };
 const Obstacle obstacles[] = {
-    { 1,  1.45f,  2.57f, -3.41f, -2.38f, 1.51f }, // menu board
-    { 1,  2.63f,  3.64f, -1.86f, -0.14f, 1.09f }, // cashier counter
-    { 1, -1.01f,  1.01f, -3.98f, -3.69f, 2.97f }, // entrance door
-    { 1, -2.60f, -1.80f, -1.60f, -0.80f, 0.75f }, // table, back left
-    { 1, -2.60f, -1.80f,  1.40f,  2.20f, 0.75f }, // table, front left
-    { 1,  2.00f,  2.80f,  1.40f,  2.20f, 0.75f }, // table, front right
-    { 1, -3.15f, -2.75f, -1.40f, -0.99f, 0.48f }, // small barrel, back left
-    { 1, -3.15f, -2.75f,  1.60f,  2.01f, 0.48f }, // small barrel, front left
-    { 1,  2.95f,  3.35f,  1.60f,  2.01f, 0.48f }, // small barrel, front right
-    { 1, -1.66f, -1.24f, -1.42f, -0.98f, 0.44f }, // stool, back left
-    { 1, -1.66f, -1.24f,  1.58f,  2.02f, 0.44f }, // stool, front left
-    { 1,  1.44f,  1.86f,  1.58f,  2.02f, 0.44f }, // stool, front right
-    { 1,  3.33f,  4.87f, -3.87f, -3.11f, 0.87f }, // two storage barrels behind the cashier
-    { 2, -3.48f, -2.87f, -0.80f,  0.40f, 1.18f }, // cabinet
-    { 2,  2.85f,  3.45f, -0.66f,  0.26f, 1.90f }, // shelf
-    { 2,  2.35f,  3.45f,  0.60f,  2.20f, 1.38f }, // cart
-    { 2, -1.00f,  1.00f, -2.47f, -1.52f, 0.79f }, // prep counter
-    { 2, -3.45f, -2.80f, -1.45f, -0.95f, 0.86f }, // stove (the pot sits on it)
-    { 2,  2.52f,  3.46f, -1.86f, -1.01f, 2.18f }  // fridge
+    { 1,  1.45f,  2.57f, -3.41f, -2.38f }, // menu board
+    { 1,  2.63f,  3.64f, -1.86f, -0.14f }, // cashier counter
+    { 1, -1.01f,  1.01f, -3.98f, -3.69f }, // entrance door
+    { 1, -2.60f, -1.80f, -1.60f, -0.80f }, // table, back left
+    { 1, -2.60f, -1.80f,  1.40f,  2.20f }, // table, front left
+    { 1,  2.00f,  2.80f,  1.40f,  2.20f }, // table, front right
+    { 1, -3.15f, -2.75f, -1.40f, -0.99f }, // small barrel, back left
+    { 1, -3.15f, -2.75f,  1.60f,  2.01f }, // small barrel, front left
+    { 1,  2.95f,  3.35f,  1.60f,  2.01f }, // small barrel, front right
+    { 1, -1.66f, -1.24f, -1.42f, -0.98f }, // stool, back left
+    { 1, -1.66f, -1.24f,  1.58f,  2.02f }, // stool, front left
+    { 1,  1.44f,  1.86f,  1.58f,  2.02f }, // stool, front right
+    { 1,  3.33f,  4.87f, -3.87f, -3.11f }, // two storage barrels behind the cashier
+    { 2, -3.48f, -2.87f, -0.80f,  0.40f }, // cabinet
+    { 2,  2.85f,  3.45f, -0.66f,  0.26f }, // shelf
+    { 2,  2.35f,  3.45f,  0.60f,  2.20f }, // cart
+    { 2, -1.00f,  1.00f, -2.47f, -1.52f }, // prep counter
+    { 2, -3.45f, -2.80f, -1.45f, -0.95f }, // stove (the pot sits on it)
+    { 2,  2.52f,  3.46f, -1.86f, -1.01f }  // fridge
 };
 
 //time calculation
@@ -324,11 +324,10 @@ void updateInteraction()
     glm::vec3 position = glm::mix(camera.Position, object.cameraPosition, closeUp);
     glm::vec3 target = glm::mix(camera.Position + camera.Front * CAMERA_DISTANCE, object.cameraTarget, closeUp);
 
-    // camera.h needs angles: the reverse of its yaw and pitch formula
-    glm::vec3 front = glm::normalize(target - position);
-    float yaw = glm::degrees(atan2(front.z, front.x));
-    float pitch = glm::degrees(asin(front.y));
-    camera = Camera(position, glm::vec3(0.0f, 1.0f, 0.0f), yaw, pitch);
+    // Lab 4 lookAt: the camera looks from position towards target (GetViewMatrix uses Position, Front, Up)
+    camera.Position = position;
+    camera.Front = glm::normalize(target - position);
+    camera.Up = glm::vec3(0.0f, 1.0f, 0.0f);
 }
 
 // Puts the player at the room's starting point, with space behind for the camera.
