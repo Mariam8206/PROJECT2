@@ -8,11 +8,6 @@
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
 
-// stb_image.h is a single-header image loader. It must have its
-// implementation compiled exactly ONCE in the whole project - this file is
-// where that happens via STB_IMAGE_IMPLEMENTATION. If you #include
-// <stb_image.h> anywhere else, do NOT define STB_IMAGE_IMPLEMENTATION again,
-// or you'll get "LNK2005: already defined" linker errors.
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
@@ -26,10 +21,9 @@
 
 unsigned int TextureFromFile(const char* path, const std::string& directory);
 
-// Model: runs Assimp on a file (.obj, .fbx, .gltf, .dae, ...), walks the scene's node tree, and turns every piece of geometry it finds into a Mesh.
 class Model {
 public:
-    std::vector<Texture> textures_loaded; // cache: don't load the same file twice
+    std::vector<Texture> textures_loaded;
     std::vector<Mesh>    meshes;
     std::string directory;
 
@@ -48,10 +42,6 @@ private:
     void loadModel(const std::string& path)
     {
         Assimp::Importer importer;
-        // Triangulate: convert any quads/n-gons to triangles, since that's all
-        // our pipeline draws. FlipUVs: most image formats have (0,0) at the
-        // top-left, OpenGL expects (0,0) at the bottom-left. GenNormals: makes
-        // up normals for models that don't ship any, so lighting doesn't crash.
         const aiScene* scene = importer.ReadFile(path,
             aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenNormals);
 
@@ -78,8 +68,6 @@ private:
             processNode(node->mChildren[i], scene, transform);
     }
 
-    // Converts one aiMesh (Assimp's format) into our own Vertex/index/Texture
-    // vectors, which is what our Mesh class (and our VAO layout) expects.
     Mesh processMesh(aiMesh* mesh, const aiScene* scene, const aiMatrix4x4& transform, const std::string& nodeName)
     {
         std::vector<Vertex> vertices;
@@ -102,8 +90,6 @@ private:
             else
                 vertex.Normal = glm::vec3(0.0f, 1.0f, 0.0f);
 
-            // Assimp supports up to 8 sets of texture coordinates per vertex;
-            // we only ever use the first set (mTextureCoords[0]).
             if (mesh->mTextureCoords[0])
                 vertex.TexCoords = glm::vec2(mesh->mTextureCoords[0][i].x, mesh->mTextureCoords[0][i].y);
             else
@@ -112,8 +98,6 @@ private:
             vertices.push_back(vertex);
         }
 
-        // Assimp groups indices into "faces" (each a triangle, after
-        // aiProcess_Triangulate); flatten them into one plain index list.
         for (unsigned int i = 0; i < mesh->mNumFaces; i++)
         {
             aiFace face = mesh->mFaces[i];
