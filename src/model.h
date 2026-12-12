@@ -41,11 +41,13 @@ public:
 private:
     void loadModel(const std::string& path)
     {
-        Assimp::Importer importer;
-        const aiScene* scene = importer.ReadFile(path,
-            aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenNormals);
-
-        if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
+        Assimp::Importer importer;//Obj mn noo3 assimp::Importer responsibe for reading the model file 
+        const aiScene* scene = importer.ReadFile(path,  
+            aiProcess_Triangulate // convert imported models to triangles (by2smha)
+            | aiProcess_FlipUVs | //It only changes how the picture is placed on the 3d model.
+            aiProcess_GenNormals);// generate normals if not present in the model file (by3mlha automatically)
+//Data of the model is returned in aiScene  
+        if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)//Checks whether the scene has a root node
         {
             std::cerr << "ERROR::ASSIMP:: " << path << ": " << importer.GetErrorString() << std::endl;
             return;

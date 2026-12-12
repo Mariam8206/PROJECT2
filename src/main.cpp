@@ -17,7 +17,7 @@ Camera camera;
 
 int currentRoom = 1;
 
-const char* PLAYER_MODEL = "models/player_placeholder/player.obj";
+const char* PLAYER_MODEL = "models/player_placeholder/player.obj";//model bta3 el player
 const float PLAYER_SPEED = 2.5f;
 const float TURN_SPEED = 90.0f;
 const float PLAYER_HALF_WIDTH = 0.3f;
