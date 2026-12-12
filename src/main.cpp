@@ -56,6 +56,14 @@ const Interaction interactions[INTERACTIVE_COUNT] = {
     { 2, glm::vec3(-2.95f, 0.6f,  -0.2f), 1.5f, 30.0f, glm::vec3(-1.5f,  1.0f,  -0.2f),   glm::vec3(-3.0f, 0.55f, -0.2f),   2.5f },
     { 2, glm::vec3( 0.72f, 0.63f, -1.55f), 1.5f, 30.0f, glm::vec3( 1.3f,  1.25f, -0.55f),  glm::vec3( 0.72f, 0.6f, -1.55f),  2.5f }
 };
+
+// Each Interaction row has seven fields: room, point to stand near, range, half-angle, 
+// camera position, camera target, animation length.
+// { 1, vec3(0,1.5,-3.9), 2.5f, 35.0f, vec3(-1.4,1.5,-2.2), vec3(-0.2,1.5,-3.5), 2.5f }
+// This reads: in room 1, stand within 2.5 m of the door and face within 35° of it. 
+// The camera then flies to (−1.4, 1.5, −2.2), looks at (−0.2, 1.5, −3.5), and the 
+// animation lasts 2.5 s.
+
 const float CAMERA_TRAVEL_TIME = 1.0f;
 
 float directionalLevel = 1.0f;
@@ -230,19 +238,22 @@ int findInteraction()
     float nearestDistance = 0.0f;
     for (int i = 0; i < INTERACTIVE_COUNT; i++) {
         if (interactions[i].room != currentRoom) continue;
+        // only the objects in the current room are considered. Ignore objects in the other.
 
-        glm::vec3 toObject = interactions[i].position - playerPosition;
-        toObject.y = 0.0f;
+        glm::vec3 toObject = interactions[i].position - playerPosition; // vector from player to object
+        toObject.y = 0.0f; // distance and angle are measured on the floor (how close the player stands)
         float distance = glm::length(toObject);
-        if (distance > interactions[i].maxDistance || distance < 0.01f) continue;
+        if (distance > interactions[i].maxDistance || distance < 0.01f) continue; // too far or too close
 
-        float cosAngle = glm::dot(playerForward(), toObject / distance);
+        float cosAngle = glm::dot(playerForward(), toObject / distance); // toObject / distance is the unit vector from the player to the object (length=1)
+        // 1 = facing it, 0 = perpendicular, -1 = facing away. The player must be within the half-angle of the object.
         if (cosAngle < glm::cos(glm::radians(interactions[i].maxAngle))) continue;
 
         if (nearest == NOT_INTERACTIVE || distance < nearestDistance) {
             nearest = i;
             nearestDistance = distance;
         }
+        // If two objects are equally close, the one the player faces more directly is chosen.
     }
     return nearest;
 }
@@ -250,13 +261,16 @@ int findInteraction()
 void startInteraction()
 {
     if (stage != NO_INTERACTION) return;
+    // If the player is already interacting, E does nothing. The interaction ends automatically when the animation finishes.
 
     int nearest = findInteraction();
     if (nearest == NOT_INTERACTIVE) return;
+    // If the player is not near any object, E does nothing.
 
     activeObject = nearest;
     stage = CAMERA_IN;
     stageTime = 0.0f;
+    // The camera will fly to the object, then the object will animate, then the camera will fly back.
 }
 
 void endInteraction()
@@ -269,25 +283,35 @@ void endInteraction()
 void updateInteraction()
 {
     const Interaction& object = interactions[activeObject];
+    // stageTime is the time since the current stage started. It is incremented by deltaTime, but a very long frame (loading, lag) must not cause a jump.
     stageTime += glm::min(deltaTime, 0.1f);
+    // stageLength is the length of the current stage. The camera flies in and out in CAMERA_TRAVEL_TIME seconds, and the animation lasts object.duration seconds.
     float stageLength = (stage == ANIMATING) ? object.duration : CAMERA_TRAVEL_TIME;
+    // The stage has finished.
     if (stageTime >= stageLength) {
         if (stage == CAMERA_OUT) {
             endInteraction();
             updateCamera();
             return;
         }
+        // The next stage starts immediately, so the camera flies in, then the animation plays, then the camera flies out.
         if (stage == CAMERA_IN) stage = ANIMATING;
         else stage = CAMERA_OUT;
+        // Reset the stage time.
         stageTime = 0.0f;
     }
 
+    // The camera moves from the navigation position to the close-up position and back.
     float closeUp = 1.0f;
     if (stage == CAMERA_IN) closeUp = stageTime / CAMERA_TRAVEL_TIME;
+    // The camera moves from the navigation position to the close-up position.
     if (stage == CAMERA_OUT) closeUp = 1.0f - stageTime / CAMERA_TRAVEL_TIME;
+    // The camera moves from the close-up position back to the navigation position.
 
     usePerspectiveCamera();
+    // The camera flies to the object, looks at it, and then flies back. The player is not moved.
     glm::vec3 position = glm::mix(camera.Position, object.cameraPosition, closeUp);
+    // The camera looks at the object, so the target is the object position plus its cameraTarget offset.
     glm::vec3 target = glm::mix(camera.Position + camera.Front * CAMERA_DISTANCE, object.cameraTarget, closeUp);
 
     camera.Position = position;
@@ -394,8 +418,12 @@ void setRoomLights(Shader& shader)
         position[0] = glm::vec3(-2.2f, 2.3f, 0.3f);
         position[1] = glm::vec3( 2.4f, 2.3f, 0.3f);
         color[0] = color[1] = glm::vec3(1.0f, 0.78f, 0.5f);
+        // LAMP interaction (colour/light change, no moving part): point light 0 is the left lamp.
+        // Same 0 -> 1 -> 0 sin curve as partMovement, so it ends exactly at its normal colour.
+        // color[] is rebuilt every frame, so nothing has to be reset afterwards.
         if (stage == ANIMATING && activeObject == LAMP) {
             float on = glm::sin(glm::radians(180.0f * stageTime / interactions[LAMP].duration));
+            // mix: up to halfway towards white (whiter light); then up to 4x brighter at the peak
             color[0] = glm::mix(color[0], glm::vec3(1.0f), 0.5f * on) * (1.0f + 3.0f * on);
         }
     }
@@ -518,43 +546,67 @@ bool isHidden(const SceneObject& object)
     return false;
 }
 
+// need to rotate around the door's hinges.
 glm::mat4 rotateAround(glm::vec3 pivot, float degrees, glm::vec3 axis)
 {
     glm::mat4 matrix = glm::translate(glm::mat4(1.0f), pivot);
+    // return to original position after rotation.
     matrix = glm::rotate(matrix, glm::radians(degrees), axis);
+    // rotate around the pivot point (hinge), not the origin.
     return glm::translate(matrix, -pivot);
+    // translate to the pivot (hinge).
+    // order is reversed because the last transformation is applied first.
 }
 
+// Extra movement of one part (by its name from the model file) of the object being animated.
+// drawRoom only calls this while ANIMATING. The pivots are hinge points in the model's own
+// coordinates, because drawMovingObject applies this before the object's room transform.
 glm::mat4 partMovement(const std::string& part)
 {
     glm::vec3 yAxis(0.0f, 1.0f, 0.0f), zAxis(0.0f, 0.0f, 1.0f);
-    float progress = stageTime / interactions[activeObject].duration;
+    float progress = stageTime / interactions[activeObject].duration; // 0 to 1 through the animation
+    // sin over 0..180 degrees: 0 -> 1 -> 0. Opens, then closes, and always ends at exactly 0,
+    // so every object is back in its initial state when the animation finishes.
     float open = glm::sin(glm::radians(180.0f * progress));
 
+    // ROTATION - entrance door: each leaf turns on its own hinge; opposite signs swing them apart
     if (part == "large_castle_door_left") return rotateAround(glm::vec3(-0.987f, 0.0f, 0.022f), -DOOR_OPEN_ANGLE * open, yAxis);
     if (part == "large_castle_door_right") return rotateAround(glm::vec3(0.896f, 0.0f, 0.021f), DOOR_OPEN_ANGLE * open, yAxis);
 
+    // ROTATION - clock hands: the clock's origin is its centre, so a plain rotate about z (out of
+    // the face) is enough. Minus = clockwise. Whole turns (12, 6, 1), so the hands end where they began.
     if (part == "wall_clock_second_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * 12.0f * progress), zAxis);
     if (part == "wall_clock_minute_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * 6.0f * progress), zAxis);
     if (part == "wall_clock_hours_hand") return glm::rotate(glm::mat4(1.0f), glm::radians(-360.0f * progress), zAxis);
 
+    // ROTATION - fridge: outer and inner door parts share one hinge, so they move as one door (100 degrees)
     if (part == "FridgeDoor" || part == "FridgeDoorInner")
         return rotateAround(glm::vec3(0.376f, 0.0f, 0.429f), 100.0f * open, yAxis);
 
+    // TRANSLATION - pot lid lifts 6 cm and comes back down
     if (part == "pot_enamel_01_lid")
         return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.06f * open, 0.0f));
 
+    // TRANSLATION - the model's drawer stands open: it slides shut 18 cm and springs open again
     if (part == "CashRegister_011_drawer")
         return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -0.18f * open));
 
+    // ROTATION - cabinet doors: hinges on the outer edges, both open outwards (90 degrees)
     if (part == "painted_wooden_cabinet_door_01") return rotateAround(glm::vec3(-0.568f, 0.0f, 0.211f), -90.0f * open, yAxis);
     if (part == "painted_wooden_cabinet_door_02") return rotateAround(glm::vec3(0.568f, 0.0f, 0.211f), 90.0f * open, yAxis);
 
+    // TRANSLATION - prep-counter drawer slides out 30 cm and back
     if (part == "metal_office_desk_drawer_01")
         return glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, 0.3f * open));
-    return glm::mat4(1.0f);
+
+    // (The lamp has no moving part: its light changes in setRoomLights with the same sin curve.)
+    return glm::mat4(1.0f); // every other part stays still (identity = no change)
 }
 
+// Same as Model::Draw, but each part is drawn with its own matrix.
+// Right to left on a vertex: partMovement moves the part in the model's own coordinates
+// (e.g. a door leaf on its hinge), then object.transform places the whole model in the room.
+// object.transform itself is never changed, so nothing has to be undone afterwards.
 void drawMovingObject(SceneObject& object, Shader& shader)
 {
     for (Mesh& mesh : object.model->meshes) {
